@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Dispatch Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================
+           CSS CUSTOM PROPERTIES — THEME ENGINE
+           Light = warm off-white base, Red accents
+        ========================================== */
+        :root {
+            --bg-page:       #faf6f0;   
+            --bg-card:       #fefcf9;   
+            --bg-header:     #fefcf9;   
+            --bg-footer:     #f5efe6;   
+            --bg-input:      #fffefb;   
+            --bg-input-dis:  #f0e9df;   
+            --bg-table-head: #f5efe6;   
+            --bg-table-row-h:#fdf9f4;   
+            --bg-post-fields:#f5efe6;   
+            --bg-tag:        #ede5d8;   
+            --bg-overlay:    #f5efe6;   
+            --bg-loader:     rgba(60,40,20,0.45);   
+            --bg-reconcile:   #fff8f5;
+
+            --border-main:    #e8ddd4;            
+            --border-input:   #d8cfc6;            
+            --border-strong:  #c9bbaf;
+
+            --text-primary:   #2c1f14;            
+            --text-secondary: #6b5744;            
+            --text-muted:     #9c8272;            
+            --text-label:     #4a3728;
+
+            --accent:         #c0392b;            
+            --accent-hover:   #a93226;            
+            --accent-bg:      #fdf1ef;            
+            --accent-text:    #a0261b;
+
+            --success:        #1e8a4c;
+            --success-hover:  #17703d;
+            --success-bg:     #eafbf1;
+
+            --text-heading:   #1b120a;
+
+            --scrollbar-track: #f0ebe5;            
+            --scrollbar-thumb: #d4c4b8;            
+            --scrollbar-hover: #b8a596;
+
+            --shadow-sm: 0 1px 3px rgba(100,60,20,0.08), 0 1px 2px rgba(100,60,20,0.06);        
+        }
+
+
+html.dark {
+    --bg-page:        #1c1c1e;
+    --bg-card:        #232326;
+    --bg-header:      #1f1f22;
+    --bg-footer:      #19191b;
+    --bg-input:       #2a2a2d;
+    --bg-input-dis:   #232326;
+    --bg-table-head:  #232326;
+    --bg-table-row-h: #2c2c30;
+    --bg-post-fields: #232326;
+    --bg-tag:         #2c2c30;
+    --bg-overlay:     #1c1c1e;
+         
+            --bg-loader:      rgba(10,6,2,0.65);            
+            --bg-reconcile:   #2e1c10;
+
+            --border-main:    #3d2e1e;            
+            --border-input:   #4a3828;            
+            --border-strong:  #5a4535;
+
+            --text-primary:   #f0e8df;            
+            --text-secondary: #c4a98e;            
+            --text-muted:     #9a7d64;            
+            --text-label:     #d4bba4;
+
+            --accent:         #d44f42;            
+            --accent-hover:   #bf3d31;            
+            --accent-bg:      #2e1a14;            
+            --accent-text:    #f0826f;
+
+            --success:        #2fa967;
+            --success-hover:  #278d56;
+            --success-bg:     #12331f;
+
+            --text-heading:   #f7f2eb;
+
+            --scrollbar-track: #231912;            
+            --scrollbar-thumb: #4a3828;            
+            --scrollbar-hover: #6a5040;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);        
+    }
+
+        * { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.15s ease; }                
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-page); color: var(--text-primary); }
+
+        .auth-overlay-bg  { background-color: var(--bg-overlay); }        
+        .auth-card        { background-color: var(--bg-card); border-color: var(--border-main); }        
+        .auth-subtitle    { color: var(--text-muted); }
+
+        .app-header       { background-color: var(--bg-header); border-color: var(--border-main); }        
+        .app-footer       { background-color: var(--bg-footer); border-color: var(--border-main); color: var(--text-muted); }        
+        .header-title     { color: var(--text-primary); }
+
+        .card             { background-color: var(--bg-card); border-color: var(--border-main); box-shadow: var(--shadow-sm); }        
+        .section-label    { color: var(--text-heading); border-color: var(--border-main); font-weight: 700; }
+
+        .inp {
+            background-color: var(--bg-input);
+            border-color: var(--border-input);
+            color: var(--text-primary);
+        }        
+        .inp:focus        { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }        
+        .inp::placeholder { color: var(--text-muted); }        
+        .inp-disabled {
+            background-color: var(--bg-input-dis) !important;            
+            color: var(--text-muted) !important;            
+            cursor: not-allowed;        
+        }
+
+        .lbl              { color: var(--text-label); }        
+        .lbl-radio        { color: var(--text-secondary); }
+
+        .nav-tab          { color: var(--text-secondary); }        
+        .nav-tab:hover    { color: var(--accent); background-color: var(--accent-bg); }        
+        .nav-tab.active   { color: var(--accent); background-color: var(--accent-bg); }
+
+        .tbl-head         { background-color: var(--bg-table-head); }        
+        .tbl-head th      { color: var(--text-heading); font-weight: 700; }        
+        .tbl-body         { background-color: var(--bg-card); }        
+        .tbl-row:hover    { background-color: var(--bg-table-row-h); }        
+        .tbl-divider      { border-color: var(--border-main); }        
+        .tbl-cell-main    { color: var(--text-primary); }        
+        .tbl-cell-sub     { color: var(--text-secondary); }
+        .invoice-no       { color: var(--accent); font-weight: 700; }
+
+        .post-fields-box  { background-color: var(--bg-post-fields); border-color: var(--border-main); }
+        .detail-tag       { background-color: var(--bg-tag); color: var(--text-secondary); font-size: 0.85rem; }
+        .reconcile-row    { background-color: var(--bg-reconcile); }        
+        .reconcile-card   { background-color: var(--bg-card); border-color: var(--border-main); }
+
+        /* ==========================================
+           BUTTON SYSTEM (defined explicitly so every
+           button has a themed, consistent appearance)
+        ========================================== */
+        .icon-btn {
+            color: var(--text-muted);
+            border-radius: 6px;
+            transition: color 0.15s, background-color 0.15s;
+        }
+        .icon-btn:hover { color: var(--accent); background-color: var(--accent-bg); }
+
+        .btn-save, .btn-confirm-deliver {
+            background-color: var(--success);
+            color: #ffffff;
+            border-color: var(--success);
+        }
+        .btn-save:hover, .btn-confirm-deliver:hover { background-color: var(--success-hover); }
+        .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-reconcile {
+            border-color: var(--success);
+            color: var(--success);
+            background-color: transparent;
+        }
+        .btn-reconcile:hover { background-color: var(--success); color: #ffffff; }
+
+        .btn-cancel {
+            border-color: var(--accent);
+            color: var(--accent);
+            background-color: transparent;
+        }
+        .btn-cancel:hover { background-color: var(--accent); color: #ffffff; }
+
+        .btn-reset { border-color: var(--border-strong); color: var(--text-secondary); background-color: transparent; }
+        .btn-reset:hover { background-color: var(--bg-table-row-h); }
+
+        .btn-accent { background-color: var(--accent); color: #ffffff; border-color: var(--accent); }
+        .btn-accent:hover { background-color: var(--accent-hover); }
+
+        #sheetBtn { border-color: var(--success); color: var(--success); }
+        .sheet-btn-active { border-color: var(--border-strong); color: var(--text-secondary); }
+        .sheet-btn-active:hover { border-color: var(--accent); color: var(--accent); background-color: var(--accent-bg); }
+        .sheet-btn-disabled { border-color: var(--border-strong); color: var(--text-muted); cursor: not-allowed; opacity: 0.6; }
+
+        .badge-delivered  { background-color: #dcfce7; color: #166534; }        
+        .badge-sent       { background-color: #fef3c7; color: #92400e; }
+        html.dark .badge-delivered { background-color: #14532d; color: #86efac; }        
+        html.dark .badge-sent      { background-color: #451a03; color: #fcd34d; }
+
+        .loader-card { background-color: var(--bg-card); color: var(--text-primary); }
+
+        /* Modern CSS Grid Accordion wrapper to avoid hardcoded max-height */
+        .accordion-wrapper {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.3s ease-out;
+        }
+        .accordion-wrapper.open { grid-template-rows: 1fr; }
+        .accordion-content { overflow: hidden; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }        
+        ::-webkit-scrollbar-track { background: var(--scrollbar-track); }        
+        ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }        
+        ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
+
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);            
+            border-radius: 50%;            
+            border-top: 3px solid #ffffff;            
+            width: 24px;            
+            height: 24px;            
+            animation: spin 1s linear infinite;        
+        }        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #themeIcon { transition: transform 0.35s ease, opacity 0.25s ease; }
+        select.inp option { background-color: var(--bg-input); color: var(--text-primary); }
+
+        /* Pagination Utilities */
+        .pagination button {
+            padding: 0.25rem 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 0.375rem;
+            border: 1px solid var(--border-strong);
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .pagination button:hover:not(:disabled) {
+            background-color: var(--bg-table-row-h);
+            border-color: var(--accent);
+        }
+        .pagination button.active {
+            background-color: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        html.dark .nav-tab { color: #e8e8ea; }
+html.dark .nav-tab:hover,
+html.dark .nav-tab.active { color: var(--accent-text); }
+#view1 .lbl { font-size: 0.85rem; }      /* up from text-xs (0.75rem) */
+#view1 .inp { font-size: 1rem; }          /* up from text-sm (0.875rem) */
+html.dark .icon-btn { color: #e8e8ea; }
+html.dark .icon-btn:hover { color: var(--accent); }
+html.dark {
+    --bg-reconcile: #2c2c30;   /* subtle step up from --bg-card (#232326) */
+}
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16">
+
+    <!-- AUTHENTICATION OVERLAY -->
+    <div id="authOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center auth-overlay-bg transition-opacity duration-300">
+        <div class="auth-card p-8 rounded-xl shadow-lg w-full max-w-sm border text-center relative overflow-hidden">
+            <div class="mb-6">
+                <h1 class="text-2xl font-semibold text-red-700 tracking-tight mb-1">Invoice Records</h1>
+                <p class="auth-subtitle text-sm">Document dispatch and reconciliation</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 text-left">
+                <div id="loginError" class="hidden text-red-600 text-xs font-medium text-center bg-red-50 py-2 rounded"></div>
+                <button type="submit" id="loginBtn" class="w-full mt-2 py-3 bg-red-700 hover:bg-red-800 text-white text-sm font-bold rounded-lg transition-colors flex items-center justify-center shadow-md">
+                    <span id="loginBtnText">Log In</span>
+                    <div id="loginSpinner" class="spinner !w-4 !h-4 !border-t-red-400 !border-red-200 hidden ml-2"></div>
+                </button>
+            </form>
+            <div class="mt-6 border-t tbl-divider pt-4">
+                <p class="text-xs auth-subtitle">Portfolio Edition</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- GLOBAL LOADER -->
+    <div id="globalLoader" class="fixed inset-0 z-40 bg-[var(--bg-loader)] flex items-center justify-center hidden">
+        <div class="loader-card px-6 py-4 rounded-lg shadow-xl flex items-center space-x-3 border">
+            <div class="spinner !border-t-red-600 !border-red-200"></div>
+            <span class="font-medium text-sm">Synchronizing Database...</span>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="appContainer" class="hidden flex-grow flex flex-col">
+        <!-- TOP NAVIGATION -->
+        <header class="app-header border-b sticky top-0 z-30 shadow-sm">
+            <div class="max-w-[1800px] mx-auto px-4 lg:px-10 h-16 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-md bg-red-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">I</div>
+                    <span class="font-bold text-lg tracking-tight header-title hidden sm:block">Invoice Records</span>
+                </div>
+                <nav class="flex space-x-1 sm:space-x-2 flex-grow sm:flex-grow-0 justify-center">
+                    <button id="tab-view1" onclick="switchView('view1')" class="nav-tab active px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
+                        <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        <span class="hidden sm:inline">Data Entry</span>
+                    </button>
+                    <button id="tab-view2" onclick="switchView('view2')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
+                        <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <span class="hidden sm:inline">Search</span>
+                    </button>
+                    <button id="tab-view3" onclick="switchView('view3')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center relative">
+                        <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        <span class="hidden sm:inline">Sent Queue</span>
+                        <span id="pendingBadge" class="absolute top-1 right-1 sm:-top-1 sm:-right-2 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">0</span>
+                    </button>
+                </nav>
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <button onclick="fetchData()" class="icon-btn p-2" title="Force Sync Database">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    </button>
+                    <button onclick="toggleTheme()" class="icon-btn p-2" title="Toggle Theme">
+                        <svg id="themeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    </button>
+                    <button onclick="openSpreadsheet()" id="sheetBtn" class="flex items-center space-x-1.5 px-3 py-2 text-sm font-medium rounded-md border transition" title="Open Source Spreadsheet">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"></path></svg>
+                        <span class="hidden sm:inline">Spreadsheet</span>
+                    </button>
+                    <button onclick="handleLogout()" class="icon-btn flex items-center space-x-1.5 px-3 py-2 text-sm font-medium" title="Log Out">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        <span class="hidden sm:inline">Log Out</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-[1800px] mx-auto w-full px-4 lg:px-10 py-8 flex-grow">
+            <!-- VIEW 1: DATA ENTRY FORM -->
+            <div id="view1" class="view-section">
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">Create New Invoice Record</h2>
+                        <p class="text-sm var(--text-muted) mt-1">Generate tracking entries logically from left-to-right via Tab key.</p>
+                    </div>
+                </div>
+
+                <form id="entryForm" onsubmit="submitForm(event)" class="space-y-6">
+                    <!-- HIDDEN STATE CARRIERS FOR RELATIONAL ARCHITECTURE -->
+                    <input type="hidden" id="f_companyId" name="companyId" value="">
+                    <input type="hidden" id="f_isNewCompany" name="isNewCompany" value="true">
+                    <input type="hidden" id="f_addressId" name="addressId" value="">
+                    <input type="hidden" id="f_isNewAddress" name="isNewAddress" value="true">
+                    <input type="hidden" id="f_entryId" value="">
+                    <div id="editBanner" class="hidden mb-6 flex items-center justify-between p-4 rounded-lg border" style="background-color: var(--accent-bg); border-color: var(--accent);">
+                        <span class="text-sm font-semibold" style="color: var(--accent-text);">Editing Entry <span id="editBannerEntryId"></span></span>
+                        <button type="button" onclick="cancelEditMode()" class="text-xs font-bold underline" style="color: var(--accent-text);">Cancel Edit</button>
+                    </div>
+                  
+                    <!-- Section 1: Basic Info -->
+                  <div class="max-w-7xl mx-auto">  
+                    <div class="card rounded-xl overflow-hidden border">
+                        <div class="px-6 py-3 border-b tbl-divider flex items-center justify-between tbl-head">
+                            <span class="text-xs font-bold uppercase tracking-widest section-label">Section 1: Identity & Reference</span>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Company Name *</label>
+                                <input type="text" id="f_company" list="company_list" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" required tabindex="1" autocomplete="off">
+                                <datalist id="company_list"></datalist>
+                            </div>
+                            
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Document Type *</label>
+                                <select id="f_docType" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" required tabindex="2">
+                                    <option value="" disabled selected>-Select Document Type-</option>
+                                    <option value="Invoice">Invoice</option>
+                                    <option value="Credit Note">Credit Note</option>
+                                     <option value="Debit Note">Debit Note</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Document Reference No. *</label>
+                                <input type="text" id="f_invoiceNo" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" required tabindex="3" autocomplete="off">
+                            </div>
+
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Addressee (Person Name) *</label>
+                                <input type="text" id="f_addressee" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" autocomplete="off" tabindex = "4">
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Date Sent *</label>
+                                <input type="date" id="f_dateSent" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" required tabindex="5">
+                            </div>
+                        </div>
+                    </div>
+                  </div>
+                    <!-- Section 2: Logistical Info -->
+                  <div class="max-w-7xl mx-auto">  
+                    <div class="card rounded-xl overflow-hidden border">
+                        <div class="px-6 py-3 border-b tbl-divider flex items-center justify-between tbl-head">
+                            <span class="text-xs font-bold uppercase tracking-widest section-label">Section 2: Destination Layout</span>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Destination City *</label>
+                                <input type="text" id="f_city" list="dl_cities" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" required disabled tabindex="6" autocomplete="off">
+                                <datalist id="dl_cities" ></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Postal Index Number (PIN) *</label>
+                                <input type="text" id="f_pinCode" list="dl_pinCodes" pattern="\d{6}" maxlength="6" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" placeholder="6-digit integer" required disabled tabindex="7" autocomplete="off">
+                                <datalist id="dl_pinCodes"></datalist>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Official Address of Recipient *</label>
+                                <input type="text" id="f_address" list="dl_addresses" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" required disabled tabindex="8" autocomplete="off">
+                                <datalist id="dl_addresses"></datalist>
+                            </div>
+
+                            <div class="md:col-span-2 pt-4 border-t tbl-divider">
+                                <label class="block text-xs font-semibold lbl mb-3 uppercase tracking-wider">Delivery Method *</label>
+                                <div class="flex space-x-6">
+                                    <label class="flex items-center space-x-2 cursor-pointer">
+                                        <input type="radio" name="f_method" value="Hand" class="w-4 h-4 text-red-600 focus:ring-red-500 border-gray-300" onchange="togglePostFields()" checked tabindex="9">
+                                        <span class="text-sm font-medium lbl-radio">Hand Delivered</span>
+                                    </label>
+                                    <label class="flex items-center space-x-2 cursor-pointer">
+                                        <input type="radio" name="f_method" value="Post" class="w-4 h-4 text-red-600 focus:ring-red-500 border-gray-300" onchange="togglePostFields()" tabindex="10">
+                                        <span class="text-sm font-medium lbl-radio">Sent by Courier</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Conditional Postal Fields -->
+                            <div id="postFields" class="md:col-span-2 hidden">
+                                <div class="post-fields-box p-5 rounded-lg grid grid-cols-1 md:grid-cols-2 gap-5 border">
+                                    <div>
+                                        <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Postal Service Provider *</label>
+                                        <input type="text" id="f_provider" list="provider_list" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-red-500 outline-none text-sm transition-all" tabindex="11" autocomplete="off">
+                                        <datalist id="provider_list">
+                                            <option value="SpeedPost">
+                                            <option value="DTDC">
+                                            <option value="BlueDart">
+                                            <option value="Trackon">
+                                            <option value="Professional Couriers">
+                                            <option value="DHL">
+                                            <option value="FedEx">
+                                            <option value="Shree Maruti">
+                                            <option value="Others">
+                                               <option value="*Not Decided*">
+                                        </datalist>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Docket Reference No.</label>
+                                        <input type="text" id="f_docketNo" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" tabindex="12" autocomplete="off">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                  </div>
+                    <!-- Section 3: Status & Remarks -->
+                  <div class="max-w-7xl mx-auto">
+                    <div class="card rounded-xl overflow-hidden border">
+                        <div class="px-6 py-3 border-b tbl-divider flex items-center justify-between tbl-head">
+                            <span class="text-xs font-bold uppercase tracking-widest section-label">Section 3: Reconciliation</span>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Initial Delivery Status</label>
+                                <select id="f_status" name="f_status" class="inp w-full px-4 py-3 rounded-lg border outline-none text-sm" onchange="toggleDeliveryStatus()" tabindex="13">
+                                    <option value="Sent" selected>Sent</option>
+                                    <option value="Delivered">Delivered</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Date of Delivery</label>
+                                <input type="date" id="f_dateDelivered" class="inp inp-disabled w-full px-4 py-3 rounded-lg border outline-none text-sm transition-all" disabled tabindex="14">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Notes / Remarks (Optional)</label>
+                                <input type="text" id="f_notes" class="inp w-full px-4 py-3 rounded-lg border outline-none text-sm transition-all" tabindex="15" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                  </div>
+
+                    <div class="flex justify-end space-x-4 pt-2">
+                        <button type="button" onclick="resetEntryForm()" class="px-6 py-3 border rounded-lg text-sm font-bold transition shadow-sm btn-cancel" tabindex="17">
+                            CANCEL / CLEAR FORM
+                        </button>
+                        <button type="submit" id="submitBtn" class="px-8 py-3 rounded-lg text-sm font-bold transition shadow-md flex items-center btn-save" tabindex="16">
+                            <span id="submitBtnText">SAVE RECORD</span>
+                            <div id="submitSpinner" class="spinner !w-4 !h-4 hidden ml-2"></div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- VIEW 2: SEARCH DIRECTORY -->
+            <div id="view2" class="view-section hidden">
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">Search Directory</h2>
+                        <p class="text-sm var(--text-muted) mt-1">Locate active and historical delivery ledgers instantly.</p>
+                    </div>
+                    <div class="relative w-[90%] sm:w-80">
+                        <input type="text" id="searchInput" placeholder="Type Company Name..." class="inp w-full pl-14 pr-4 py-2.5 rounded-lg border outline-none text-sm shadow-sm">
+                        <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                </div>
+              <div class="max-w-7xl mx-auto">
+                <div class="card rounded-xl border overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table id="searchTable" class="w-full text-left border-collapse">
+                            <thead class="text-xs uppercase font-semibold tbl-head border-b tbl-divider">
+                                <tr>
+                                    <th class="px-6 py-4">Invoice #</th>
+                                    <th class="px-6 py-4">Company</th>
+                                    <th class="px-6 py-4">Date Sent</th>
+                                    <th class="px-6 py-4">Destination</th>
+                                    <th class="px-6 py-4">Method</th>
+                                    <th class="px-6 py-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="searchTableBody" class="text-sm tbl-body divide-y tbl-divider">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="searchEmptyState" class="hidden p-12 text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 mb-3">
+                            <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-500">No records found matching your query.</p>
+                    </div>
+                    
+                    <!-- Pagination Controls -->
+                    <div class="px-6 py-4 border-t tbl-divider flex items-center justify-between bg-card">
+                        <span class="text-sm text-muted">Showing page results</span>
+                        <div id="searchRecordPagination" class="pagination flex space-x-1"></div>
+                    </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW 3: SENT QUEUE -->
+            <div id="view3" class="view-section hidden">
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">Sent Deliveries Queue</h2>
+                        <p class="text-sm var(--text-muted) mt-1">Records with pending delivery verification.</p>
+                    </div>
+
+                    <!-- NEW: wrapper groups both inputs so they stay close together -->
+                    <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-64">
+                            <input type="text" id="pendDelCompInput" placeholder="Type Company Name..." class="inp w-full pl-10 pr-4 py-2.5 rounded-lg border outline-none text-sm shadow-sm">
+                            <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <div class="relative w-full sm:w-64">
+                            <input type="text" id="pendDelInput" placeholder="Filter by Docket No..." class="inp w-full pl-10 pr-4 py-2.5 rounded-lg border outline-none text-sm shadow-sm">
+                            <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+              <div class="max-w-7xl mx-auto">
+                <div class="card rounded-xl border overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table id="pendingTable" class="w-full text-left border-collapse">
+                            <thead class="text-xs uppercase font-semibold tbl-head border-b tbl-divider">
+                                <tr>
+                                    <th class="px-6 py-4">Invoice #</th>
+                                    <th class="px-6 py-4">Company</th>
+                                    <th class="px-6 py-4">Date Sent</th>
+                                    <th class="px-6 py-4">Method</th>
+                                    <th class="px-6 py-4">Docket No.</th>
+                                    <th class="px-6 py-4 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingTableBody" class="text-sm tbl-body divide-y tbl-divider">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="pendingEmptyState" class="hidden p-12 text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-50 mb-3">
+                            <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-500">Queue clear. All dispatched items verified delivered.</p>
+                    </div>
+                    
+                    <!-- Pagination Controls -->
+                    <div class="px-6 py-4 border-t tbl-divider flex items-center justify-between bg-card">
+                        <span class="text-sm text-muted">Showing page results</span>
+                        <div id="pendingRecordPagination" class="pagination flex space-x-1"></div>
+                    </div>
+                </div>
+              </div>
+            </div>
+        </main>
+
+        <!-- PERSISTENT CORPORATE FOOTER -->
+        <footer class="app-footer fixed bottom-0 left-0 w-full z-20 border-t text-xs font-semibold px-4 py-2 flex justify-between items-center">
+            <span class="tracking-wide">DOCUMENT DISPATCH TRACKER</span>
+            <span class="opacity-75 tracking-wider">INTERNAL TOOL</span>
+        </footer>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-12 right-4 z-50 transform transition-all duration-300 translate-y-20 opacity-0 flex items-center p-4 mb-4 text-gray-500 bg-white rounded-lg shadow-xl border">
+        <div id="toastIcon" class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg"></div>
+        <div id="toastMessage" class="ml-3 text-sm font-medium pr-2"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ★ CONFIGURATION — Edit this section only ★
+        // ==========================================
+        // Paste your Google Spreadsheet URL here to enable the Spreadsheet button.
+        // Leave as empty string ("") to keep the button disabled.
+        const SPREADSHEET_URL = "";
+
+        // GLOBAL STATE
+        let appData = { companies: [], addresses: [], invoices: [] };
+        let expandedRowId = null;
+
+        // INITIALIZATION
+        window.onload = () => {
+            setupRelationalFormListeners();
+            
+            // Search Filters
+            document.getElementById('searchInput').addEventListener('input', renderSearchTable);
+            document.getElementById('pendDelInput').addEventListener('input', renderPendingTable);
+            document.getElementById('pendDelCompInput').addEventListener('input', renderPendingTable);
+            
+            // Set default date
+            document.getElementById('f_dateSent').valueAsDate = new Date();
+
+            initSpreadsheetButton();
+
+            // Detect isolated canvas (for demo/preview without Google Script env)
+            if (typeof google === 'undefined') {
+                document.querySelector(".auth-subtitle").textContent = "Demo mode — synthetic data only";
+            }
+        };
+
+        // ==========================================
+        // SPREADSHEET BUTTON
+        // ==========================================
+        function initSpreadsheetButton() {
+            const btn = document.getElementById('sheetBtn');
+            const hasLink = SPREADSHEET_URL && SPREADSHEET_URL.trim() !== "";
+            if (hasLink) {
+                btn.classList.remove('sheet-btn-disabled');
+                btn.classList.add('sheet-btn-active');
+                btn.disabled = false;
+            } else {
+                btn.classList.remove('sheet-btn-active');
+                btn.classList.add('sheet-btn-disabled');
+                btn.disabled = true;
+            }
+        }
+
+        function openSpreadsheet() {
+            if (!SPREADSHEET_URL || SPREADSHEET_URL.trim() === "") {
+                showToast("Spreadsheet link not configured.", "error");
+                return;
+            }
+            window.open(SPREADSHEET_URL, '_blank');
+        }
+
+        // ==========================================
+        // LOGOUT
+        // ==========================================
+        function handleLogout() {
+            // Clear app data from memory
+            appData = { companies: [], addresses: [], invoices: [] };
+            expandedRowId = null;
+
+            // Reset the entry form back to its default state
+            resetEntryForm();
+
+            document.getElementById('loginError').classList.add('hidden');
+
+            // Switch back to view1 so Data Entry is active on next login
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-tab').forEach(el => {
+                el.classList.remove('text-red-700', 'bg-red-50', 'active');
+                el.classList.add('text-slate-600');
+            });
+            document.getElementById('view1').classList.remove('hidden');
+            const tab1 = document.getElementById('tab-view1');
+            tab1.classList.remove('text-slate-600');
+            tab1.classList.add('text-red-700', 'bg-red-50', 'active');
+
+            document.getElementById('pendingBadge').textContent = '0';
+
+            // Hide app, show login screen
+            document.getElementById('appContainer').classList.add('hidden');
+            const overlay = document.getElementById('authOverlay');
+            overlay.classList.remove('hidden', 'opacity-0');
+            document.getElementById('loginBtn').disabled = false;
+            document.getElementById('loginBtnText').textContent = 'Log In';
+        }
+
+        // ==========================================
+        // UI & THEME LOGIC
+        // ==========================================
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('themeIcon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+            } else {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>';
+            }
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-tab').forEach(el => {
+                el.classList.remove('text-red-700', 'bg-red-50', 'active');
+                el.classList.add('text-slate-600');
+            });
+            
+            document.getElementById(viewId).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${viewId}`);
+            activeTab.classList.remove('text-slate-600');
+            activeTab.classList.add('text-red-700', 'bg-red-50', 'active');
+            
+            expandedRowId = null;
+            if (viewId === 'view2') renderSearchTable();
+            if (viewId === 'view3') renderPendingTable();
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+            
+            msgEl.textContent = message;
+            if (type === 'success') {
+                iconEl.className = "inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-green-500 bg-green-100 rounded-lg";
+                iconEl.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>';
+            } else {
+                iconEl.className = "inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-red-500 bg-red-100 rounded-lg";
+                iconEl.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>';
+            }
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); }, 3000);
+        }
+
+        // ==========================================
+        // AUTHENTICATION & DATA FETCHING
+        // ==========================================
+        async function handleLogin(e) {
+            e.preventDefault();
+            document.getElementById('authOverlay').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            await fetchData();
+        }
+
+        async function fetchData() {
+            const loader = document.getElementById('globalLoader');
+            loader.classList.remove('hidden');
+            try {
+                const res = await apiCall('fetchLightweightCache');
+                if (res.success) {
+                    appData = res.data;
+                    populateCompanyDatalist();
+                    updatePendingBadge();
+                    
+                    const activeTab = document.querySelector('.nav-tab.active');
+                    if (activeTab) {
+                        const activeView = activeTab.id.replace('tab-', '');
+                        if (activeView === 'view2') renderSearchTable();
+                        if (activeView === 'view3') renderPendingTable();
+                    }
+                } else {
+                    showToast("Failed to sync data", "error");
+                }
+            } catch (e) {
+                showToast("Connection error", "error");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function updatePendingBadge() {
+            const count = appData.invoices.filter(d => d.status === 'Sent').length;
+            document.getElementById('pendingBadge').textContent = count;
+        }
+
+        // ==========================================
+        // DATA ENTRY LOGIC (VIEW 1)
+        // ==========================================
+        function togglePostFields() {
+            const method = document.querySelector('input[name="f_method"]:checked').value;
+            const postFields = document.getElementById('postFields');
+            const provider = document.getElementById('f_provider');
+            const docketInput = document.getElementById('f_docketNo');
+
+            if (method === 'Post') {
+                postFields.classList.remove('hidden');
+                //docketInput.required = true;
+                provider.required = true;
+            } else {
+                postFields.classList.add('hidden');
+                provider.required = false; provider.value = "";
+                docketInput.required = false; docketInput.value = '';
+            }
+        }
+
+        function toggleDeliveryStatus() {
+            const status = document.getElementById('f_status').value;
+            const dateField = document.getElementById('f_dateDelivered');
+
+            if (status === 'Delivered') {
+                dateField.disabled = false;
+                dateField.classList.remove('inp-disabled');
+                dateField.required = true;
+                dateField.valueAsDate = new Date();
+            } else {
+                dateField.disabled = true;
+                dateField.classList.add('inp-disabled');
+                dateField.required = false;
+                dateField.value = '';
+            }
+        }
+
+function resetEntryForm() {
+    document.getElementById('entryForm').reset();
+    document.getElementById('f_entryId').value = "";
+    document.getElementById('editBanner').classList.add('hidden');
+    document.getElementById('submitBtnText').textContent = 'SAVE RECORD';
+
+    document.getElementById('f_companyId').value = "";
+    document.getElementById('f_isNewCompany').value = "true";
+    document.getElementById('f_addressId').value = "";
+    document.getElementById('f_isNewAddress').value = "true";
+
+    // NEW: wipe stale datalist DOM, not just input values
+    document.getElementById('dl_cities').innerHTML = '';
+    document.getElementById('dl_pinCodes').innerHTML = '';
+    document.getElementById('dl_addresses').innerHTML = '';
+
+    const addrInputs = ['f_city', 'f_pinCode', 'f_address'];
+    addrInputs.forEach(id => {
+        const el = document.getElementById(id);
+        el.value = "";
+        el.disabled = true;
+        el.classList.add('inp-disabled');
+    });
+
+    document.getElementById('f_dateSent').valueAsDate = new Date();
+    togglePostFields();
+    toggleDeliveryStatus();
+}
+        // --- RELATIONAL STATE MACHINE PROGRESSION ---
+function setupRelationalFormListeners() {
+    const fCompany = document.getElementById('f_company');
+    const fCity = document.getElementById('f_city');
+    const fPinCode = document.getElementById('f_pinCode');
+    const fAddress = document.getElementById('f_address');
+
+    const fCompanyId = document.getElementById('f_companyId');
+    const fIsNewCompany = document.getElementById('f_isNewCompany');
+    const fAddressId = document.getElementById('f_addressId');
+    const fIsNewAddress = document.getElementById('f_isNewAddress');
+
+    let lastResolvedCompanyId = null;   // NEW: tracks last companyId (or "" for new-company state)
+
+    function clearDownstream(level) {
+        if (level === 'city') {
+            fCity.value = "";
+            document.getElementById('dl_cities').innerHTML = '';
+        }
+        if (level === 'city' || level === 'pin') {
+            fPinCode.value = "";
+            document.getElementById('dl_pinCodes').innerHTML = '';
+        }
+        fAddress.value = "";
+        document.getElementById('dl_addresses').innerHTML = '';
+        fAddressId.value = "";
+        fIsNewAddress.value = "true";
+    }
+
+            function normalize(str) { 
+              return str ? str.replace(/\s+/g, " ").trim().toLowerCase() : ""; 
+              }
+
+            function normalizeAddress(str) { 
+              return str ? str.replace(/\s+/g, " ").trim() : ""; 
+            }
+
+            // 1. Company Listener
+    fCompany.addEventListener('input', function() {
+        const val = this.value.trim();
+        const matchedCompany = appData.companies.find(c => c.company.toLowerCase() === val.toLowerCase());
+
+        if (matchedCompany) {
+            const resolvedId = matchedCompany.companyId;
+            if (resolvedId !== lastResolvedCompanyId) {          // NEW: company actually changed
+                clearDownstream('city');
+                lastResolvedCompanyId = resolvedId;
+            }
+            fCompanyId.value = resolvedId;
+            fIsNewCompany.value = "false";
+
+            fCity.disabled = false; fCity.classList.remove('inp-disabled');
+            fPinCode.disabled = false; fPinCode.classList.remove('inp-disabled');
+            fAddress.disabled = false; fAddress.classList.remove('inp-disabled');
+
+            populateCityDatalist(resolvedId);
+        } else {
+            if (lastResolvedCompanyId !== "") {                   // NEW: switching to "new company" state
+                clearDownstream('city');
+                lastResolvedCompanyId = "";
+            }
+            fCompanyId.value = "";
+            fIsNewCompany.value = "true";
+
+            if (val.length > 0) {
+                fCity.disabled = false; fCity.classList.remove('inp-disabled');
+                fPinCode.disabled = false; fPinCode.classList.remove('inp-disabled');
+                fAddress.disabled = false; fAddress.classList.remove('inp-disabled');
+            } else {
+                fCity.disabled = true; fCity.classList.add('inp-disabled');
+                fPinCode.disabled = true; fPinCode.classList.add('inp-disabled');
+                fAddress.disabled = true; fAddress.classList.add('inp-disabled');
+                // values already cleared by clearDownstream above when val was last non-empty;
+                // this branch just re-locks the disabled UI state
+            }
+        }
+        checkAddressDeduplication();
+    });
+
+    fCity.addEventListener('input', function() {
+        if (this.value.trim().length > 0 && fCompanyId.value) {
+            populatePinCodeDatalist(fCompanyId.value, this.value.trim());
+        } else if (this.value.trim().length === 0) {
+            clearDownstream('pin');   // NEW: wipe pin+address when city is blanked
+        }
+        checkAddressDeduplication();
+    });
+
+            // 3. PIN Listener
+    fPinCode.addEventListener('input', function() {
+        if (this.value.trim().length > 0 && fCompanyId.value && fCity.value.trim().length > 0) {
+            populateAddressDropdownOrDatalist(fCompanyId.value, fCity.value.trim(), this.value.trim());
+        } else if (this.value.trim().length === 0) {
+            fAddress.value = "";                                   // NEW
+            document.getElementById('dl_addresses').innerHTML = ''; // NEW
+            fAddressId.value = ""; fIsNewAddress.value = "true";    // NEW
+        }
+        checkAddressDeduplication();
+    });
+            // 4. Address Override Listener
+            fAddress.addEventListener('input', checkAddressDeduplication);
+
+            function checkAddressDeduplication() {
+                const currentCompanyId = fCompanyId.value;
+                const currentCity = normalize(fCity.value);
+                const currentPin = normalize(fPinCode.value);
+                const currentAddrText = normalizeAddress(fAddress.value);
+
+                if (!currentCompanyId || fIsNewCompany.value === "true") {
+                    fAddressId.value = ""; fIsNewAddress.value = "true";
+                    return;
+                }
+
+                const matchedAddress = appData.addresses.find(addr => 
+                    addr.companyId === currentCompanyId &&
+                    normalize(addr.city) === currentCity &&
+                    normalize(addr.pinCode.toString()) === currentPin &&
+                    normalizeAddress(addr.address) === currentAddrText
+                );
+
+                if (matchedAddress) {
+                    fAddressId.value = matchedAddress.addressId;
+                    fIsNewAddress.value = "false";
+                } else {
+                    fAddressId.value = "";
+                    fIsNewAddress.value = "true";
+                }
+            }
+        }
+
+        // --- DATALIST POPULATORS ---
+        function populateCompanyDatalist() {
+            const list = document.getElementById('company_list');
+            list.innerHTML = '';
+            appData.companies.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.company; list.appendChild(opt);
+            });
+        }
+
+        function populateCityDatalist(companyId) {
+            const cityList = document.getElementById('dl_cities');
+            cityList.innerHTML = '';
+            const uniqueCities = [...new Set(appData.addresses.filter(addr => addr.companyId === companyId).map(addr => addr.city))];
+            uniqueCities.forEach(city => {
+                let opt = document.createElement('option'); opt.value = city; cityList.appendChild(opt);
+            });
+        }
+
+        function populatePinCodeDatalist(companyId, city) {
+            const pinList = document.getElementById('dl_pinCodes');
+            pinList.innerHTML = '';
+            const uniquePins = [...new Set(appData.addresses.filter(addr => addr.companyId === companyId && addr.city.toLowerCase().trim() === city.toLowerCase().trim()).map(addr => addr.pinCode))];
+            uniquePins.forEach(pin => {
+                let opt = document.createElement('option'); opt.value = pin; pinList.appendChild(opt);
+            });
+        }
+
+        function populateAddressDropdownOrDatalist(companyId, city, pin) {
+            const addrList = document.getElementById('dl_addresses');
+            addrList.innerHTML = '';
+            const exactAddresses = appData.addresses.filter(addr => addr.companyId === companyId && addr.city.toLowerCase() === city.toLowerCase() && addr.pinCode.toString() === pin);
+            exactAddresses.forEach(addr => {
+                let opt = document.createElement('option'); opt.value = addr.address; addrList.appendChild(opt);
+            });
+        }
+
+        // --- SUBMISSION ---
+        async function submitForm(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('submitBtnText');
+            const spin = document.getElementById('submitSpinner');
+            const entryIdVal = document.getElementById('f_entryId').value;
+const isEditMode = !!entryIdVal;
+            const methodVal = document.querySelector('input[name="f_method"]:checked').value;
+            let docketVal = document.getElementById('f_docketNo').value.trim();
+
+              // Default docket when Post method + left blank
+              if (methodVal === 'Post' && docketVal === '') {
+                  docketVal = 'To be Generated';
+              }
+            const formData = {
+                companyId: document.getElementById('f_companyId').value,
+                isNewCompany: document.getElementById('f_isNewCompany').value,
+                addressId: document.getElementById('f_addressId').value,
+                isNewAddress: document.getElementById('f_isNewAddress').value,
+                company: document.getElementById('f_company').value.trim(),
+                docType: document.getElementById('f_docType').value,
+                invoiceNo: document.getElementById('f_invoiceNo').value.trim(),
+                addressee: document.getElementById('f_addressee').value.trim(),
+                dateSent: document.getElementById('f_dateSent').value,
+                city: document.getElementById('f_city').value.trim(),
+                pinCode: document.getElementById('f_pinCode').value.trim(),
+                address: document.getElementById('f_address').value.trim(),
+                method: methodVal,
+                provider: document.getElementById('f_provider').value.trim(),
+                docketNo: docketVal,
+                status: document.getElementById('f_status').value,
+                dateDelivered: document.getElementById('f_dateDelivered').value,
+                notes: document.getElementById('f_notes').value.trim()
+            };
+            if (isEditMode) formData.entryId = entryIdVal;
+
+            btn.disabled = true; spin.classList.remove('hidden'); btnText.textContent = "SAVING...";
+            
+            try {
+                const res = isEditMode
+    ? await apiCall('updateInvoiceEntry', JSON.stringify(formData))
+    : await apiCall('submitInvoiceData', JSON.stringify(formData));
+                if(res.success) {
+                    showToast(res.message, "success");
+                    resetEntryForm();
+                    fetchData(); // Trigger silent background refresh
+                } else {
+                    showToast(res.message, "error");
+                }
+            } catch (err) {
+                showToast("Submission failed. Check connection.", "error");
+            } finally {
+                btn.disabled = false; spin.classList.add('hidden'); btnText.textContent = "SAVE RECORD";
+            }
+        }
+
+
+        // ==========================================
+        // SHARED ACCORDION & PAGINATION
+        // ==========================================
+          function toggleAccordion(id, prefix) {
+            const detailRow = document.getElementById(`${prefix}-detail-${id}`);
+            const wrapper = document.getElementById(`${prefix}-wrapper-${id}`);
+            const chevron = document.getElementById(`${prefix}-icon-${id}`);
+
+            if (expandedRowId && expandedRowId !== id) {
+                const closingId = expandedRowId;   // snapshot the outgoing row's id NOW
+                const oldWrapper = document.getElementById(`${prefix}-wrapper-${closingId}`);
+                const oldIcon = document.getElementById(`${prefix}-icon-${closingId}`);
+                if (oldWrapper) {
+                    oldWrapper.classList.remove('open');
+                    setTimeout(() => {
+                        const oldDetail = document.getElementById(`${prefix}-detail-${closingId}`);
+                        if (oldDetail) oldDetail.classList.add('hidden');
+                    }, 300);
+                }
+                if (oldIcon) oldIcon.style.transform = 'rotate(0deg)';
+            }
+
+            if (wrapper.classList.contains('open')) {
+                wrapper.classList.remove('open');
+                chevron.style.transform = 'rotate(0deg)';
+                setTimeout(() => { detailRow.classList.add('hidden'); }, 300);
+                expandedRowId = null;
+            } else {
+                detailRow.classList.remove('hidden');
+                // Micro-delay ensures display:block applies before grid animation
+                setTimeout(() => { wrapper.classList.add('open'); }, 10);
+                chevron.style.transform = 'rotate(180deg)';
+                expandedRowId = id;
+            }
+        }
+        function paginateTable(tableId, paginationId, rowsPerPage = 15) { 
+            const table = document.getElementById(tableId); 
+            const tbody = table.querySelector("tbody"); 
+            
+            // Safe slicing using standard class to avoid mixed DOM breaks
+            const mainRows = Array.from(tbody.querySelectorAll("tr.main-row")); 
+            mainRows.forEach(row => { row.companionDetail = row.nextElementSibling; });
+
+            const pagination = document.getElementById(paginationId); 
+            let currentPage = 1; 
+            const totalPages = Math.ceil(mainRows.length / rowsPerPage); 
+
+            function renderPage(page) { 
+                tbody.innerHTML = ""; 
+                const start = (page - 1) * rowsPerPage; 
+                const end = start + rowsPerPage; 
+                
+                mainRows.slice(start, end).forEach(row => { 
+                    tbody.appendChild(row);
+                    if (row.companionDetail) tbody.appendChild(row.companionDetail);
+                }); 
+                renderPagination(page); 
+            } 
+
+            function renderPagination(activePage) { 
+                pagination.innerHTML = ""; 
+                if(totalPages <= 1) return;
+
+                const prevBtn = document.createElement("button"); 
+                prevBtn.textContent = "← Prev"; 
+                prevBtn.disabled = activePage === 1; 
+                prevBtn.addEventListener("click", () => renderPage(activePage - 1)); 
+                pagination.appendChild(prevBtn); 
+                
+                for (let i = 1; i <= totalPages; i++) { 
+                    const btn = document.createElement("button"); 
+                    btn.textContent = i; 
+                    btn.className = i === activePage ? "active" : "inactive"; 
+                    btn.addEventListener("click", () => renderPage(i)); 
+                    pagination.appendChild(btn); 
+                } 
+                
+                const nextBtn = document.createElement("button"); 
+                nextBtn.textContent = "Next →"; 
+                nextBtn.disabled = activePage === totalPages; 
+                nextBtn.addEventListener("click", () => renderPage(activePage + 1)); 
+                pagination.appendChild(nextBtn); 
+            } 
+            renderPage(currentPage); 
+        } 
+
+
+        // ==========================================
+        // SEARCH DIRECTORY (VIEW 2)
+        // ==========================================
+        function renderSearchTable() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const tbody = document.getElementById('searchTableBody');
+            const emptyState = document.getElementById('searchEmptyState');
+            tbody.innerHTML = '';
+
+            const filtered = appData.invoices.filter(d => d.company && d.company.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(row => {
+                    const badgeClass = row.status === 'Delivered' ? 'badge-delivered' : 'badge-sent';
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "main-row tbl-row cursor-pointer transition";
+                    tr.onclick = () => toggleAccordion(row.entryId, 's');
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 font-medium flex items-center invoice-no">
+                            <svg id="s-icon-${row.entryId}" class="w-4 h-4 mr-2 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            ${row.invoiceNo}
+                        </td>
+                        <td class="px-6 py-4 tbl-cell-main font-semibold">${row.company}</td>
+                        <td class="px-6 py-4 tbl-cell-sub font-semibold">${row.dateSent}</td>
+                        <td class="px-6 py-4 tbl-cell-sub font-semibold">${row.city}</td>
+                        <td class="px-6 py-4 tbl-cell-sub font-semibold">${row.method}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${row.status}</span>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+
+                    const detailTr = document.createElement('tr');
+                    detailTr.id = `s-detail-${row.entryId}`;
+                    detailTr.className = "hidden";
+
+                    // Convert date for <input type="date"> if it exists
+                    let editDateVal = "";
+                    if(row.dateDelivered && row.dateDelivered.includes('-')) {
+                        editDateVal = row.dateDelivered.split('-').reverse().join('-');
+                    }
+
+                    detailTr.innerHTML = `
+                        <td colspan="6" class="p-0 border-b tbl-divider">
+                            <div id="s-wrapper-${row.entryId}" class="accordion-wrapper reconcile-row">
+                                <div class="accordion-content">
+                                    <div class="p-6">
+                                        <div class="flex flex-wrap gap-2 mb-4 text-sm">
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Entry: ${row.entryId}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Addressee: ${row.addressee || '--'}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Doc Type: ${row.docType}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">PIN Code: ${row.pinCode}</span>
+                                            ${row.method === 'Post' ? `<span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Provider: ${row.postalProvider || '--'}</span>` : ''}
+                                            ${row.method === 'Post' ? `<span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Docket Ref: ${row.docketNo || '--'}</span>` : ''}
+                                            ${row.dateDelivered ? `<span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Delivered: ${row.dateDelivered}</span>` : ''}
+                                        </div>
+                                        <p class="text-sm mb-2"><span class="font-bold section-label">Official Address:</span> <span class="tbl-cell-sub font-semibold">${row.officialAddress || '--'}</span></p>
+                                        ${row.notes ? `<p class="text-sm mb-4"><span class="font-bold section-label">Remarks:</span> <span class="tbl-cell-sub">${row.notes}</span></p>` : ''}
+
+                                        <!-- Actions Row -->
+                                        <div class="flex flex-col md:flex-row items-center justify-between gap-4 w-full border-t tbl-divider pt-4 mt-2">
+
+                                            <button onclick="editEntry('${row.entryId}')" id="btn-edit-${row.entryId}" class="btn-confirm-deliver px-4 py-2 border text-sm font-bold rounded transition shadow-sm flex items-center">
+                                                <span>EDIT RECORD</span>
+                                            </button>
+
+                                            <button onclick="handleDeleteEntry('${row.entryId}')" id="btn-del-${row.entryId}" class="btn-cancel px-4 py-2 border text-sm font-bold rounded transition shadow-sm flex items-center ml-auto">
+                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                <span>DELETE RECORD</span>
+                                                <div id="spin-del-${row.entryId}" class="spinner !border-t-red-600 !border-red-200 !w-3 !h-3 hidden ml-2"></div>
+                                            </button>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(detailTr);
+                });
+                paginateTable("searchTable", "searchRecordPagination", 15);
+            }
+        }
+
+
+        // ==========================================
+        // SENT QUEUE (VIEW 3)
+        // ==========================================
+        function renderPendingTable() {
+            const dockQuery = document.getElementById('pendDelInput').value.toLowerCase();
+            const compQuery = document.getElementById('pendDelCompInput').value.toLowerCase();
+            const tbody = document.getElementById('pendingTableBody');
+            const emptyState = document.getElementById('pendingEmptyState');
+            tbody.innerHTML = '';
+
+            const pending = appData.invoices.filter(d => d.status === 'Sent' && (d.docketNo || '').toLowerCase().includes(dockQuery) && (d.company || '').toLowerCase().includes(compQuery));
+
+            if (pending.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                pending.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.className = "main-row tbl-row transition";
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 font-medium invoice-no">${row.invoiceNo}</td>
+                        <td class="px-6 py-4 tbl-cell-main font-semibold">${row.company}</td>
+                        <td class="px-6 py-4 tbl-cell-sub font-semibold">${row.dateSent}</td>
+                       <td class="px-6 py-4 tbl-cell-sub font-semibold">
+    ${row.method} ${row.method === 'Post' && row.postalProvider ? `<span class="text-xs text-muted ml-1">(${row.postalProvider})</span>` : ''}
+</td>
+                        <td class="px-6 py-4 tbl-cell-sub font-semibold">${row.docketNo || '--'}</td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="toggleAccordion('${row.entryId}', 'p')" class="px-3 py-1.5 border btn-reconcile text-xs font-bold rounded-md shadow-sm transition inline-flex items-center">
+                                MARK DELIVERED
+                                <svg id="p-icon-${row.entryId}" class="w-4 h-4 ml-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+
+                    const detailTr = document.createElement('tr');
+                    detailTr.id = `p-detail-${row.entryId}`;
+                    detailTr.className = "hidden";
+                    detailTr.innerHTML = `
+                        <td colspan="6" class="p-0 border-b tbl-divider">
+                            <div id="p-wrapper-${row.entryId}" class="accordion-wrapper reconcile-row">
+                                <div class="accordion-content">
+                                    <div class="p-6">
+                                        <div class="flex flex-wrap gap-2 mb-4 text-sm">
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Entry: ${row.entryId}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Addressee: ${row.addressee || '--'}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Doc Type: ${row.docType}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">City: ${row.city}</span>
+                                            <span class="detail-tag px-2.5 py-1.5 rounded font-semibold">PIN Code: ${row.pinCode}</span>
+                                            ${row.method === 'Post' ? `<span class="detail-tag px-2.5 py-1.5 rounded font-semibold">Provider: ${row.postalProvider || '--'}</span>` : ''}
+                                            ${row.method === 'Post' ? `<span class="detail-tag px-2.5 py-1.5 rounded font-bold">Docket Ref: ${row.docketNo || '--'}</span>` : ''}
+                                        </div>
+                                        <p class="text-sm mb-4"><span class="font-bold section-label">Official Address:</span> <span class="tbl-cell-sub font-semibold">${row.officialAddress || '--'}</span></p>
+                                        ${row.notes ? `<p class="text-sm mb-4"><span class="font-bold section-label">Remarks:</span> <span class="tbl-cell-sub">${row.notes}</span></p>` : ''}
+                                        <div class="flex items-end space-x-3 p-4 rounded-lg border reconcile-card shadow-sm inline-flex">
+                                            <div>
+                                                <label class="block text-xs font-bold section-label mb-1 uppercase tracking-wider">Verified Delivery Date *</label>
+                                                <input type="date" id="date-${row.entryId}" class="inp px-3 py-2 border rounded outline-none text-sm" required>
+                                            </div>
+                                            <button onclick="submitReconciliation('${row.entryId}')" id="btn-rec-${row.entryId}" class="btn-confirm-deliver px-5 py-2 text-sm font-bold rounded transition shadow-sm flex items-center">
+                                                <span>CONFIRM SAVE</span>
+                                                <div id="spin-rec-${row.entryId}" class="spinner !w-4 !h-4 hidden ml-2"></div>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(detailTr);
+                });
+                paginateTable("pendingTable", "pendingRecordPagination", 15);
+            }
+        }
+
+        // ==========================================
+        // ACTION HANDLERS (Reconcile / Delete)
+        // ==========================================
+        async function submitReconciliation(entryId, customInputId = null, isUpdate = false) {
+            const dateInputId = customInputId || `date-${entryId}`;
+            const dateVal = document.getElementById(dateInputId).value;
+            
+            // Only require a date if it's NOT an update. Updates allow blanking the date to revert to 'Sent'.
+            if (!isUpdate && !dateVal) {
+                showToast("Please select a valid date.", "error");
+                return;
+            }
+
+            const btn = document.getElementById(`btn-rec-${entryId}`);
+            const spin = document.getElementById(`spin-rec-${entryId}`);
+            
+            btn.disabled = true; spin.classList.remove('hidden');
+
+            try {
+                const res = await apiCall('updateDeliveryStatus', entryId, dateVal);
+                if(res.success) {
+                    showToast(res.message, "success");
+                    fetchData(); // Silently refresh dataset
+                } else {
+                    showToast(res.message, "error");
+                }
+            } catch (err) {
+                showToast("Operation failed. Check connection.", "error");
+            } finally {
+                btn.disabled = false; spin.classList.add('hidden');
+            }
+        }
+
+        async function handleDeleteEntry(entryId) {
+            if (!confirm(`Are you sure you want to permanently delete record ${entryId}?`)) return;
+
+            const btn = document.getElementById(`btn-del-${entryId}`);
+            const spin = document.getElementById(`spin-del-${entryId}`);
+            
+            btn.disabled = true; spin.classList.remove('hidden');
+
+            try {
+                const res = await apiCall('deleteInvoiceEntry', entryId);
+                if(res.success) {
+                    showToast(res.message, "success");
+                    fetchData(); 
+                } else {
+                    showToast(res.message, "error");
+                }
+            } catch (err) {
+                showToast("Delete failed. Check connection.", "error");
+            } finally {
+                btn.disabled = false; spin.classList.add('hidden');
+            }
+        }
+
+        function reverseFormatDate(displayDate) {
+    if (!displayDate) return "";
+    const parts = displayDate.split('-');
+    if (parts.length < 3) return "";
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+function editEntry(entryId) {
+    const record = appData.invoices.find(inv => inv.entryId === entryId);
+    if (!record) { showToast("Record not found.", "error"); return; }
+
+    switchView('view1');
+
+    document.getElementById('f_entryId').value = record.entryId;
+    document.getElementById('f_company').value = record.company;
+    document.getElementById('f_dateSent').value = reverseFormatDate(record.dateSent);
+    document.getElementById('f_docType').value = record.docType;
+    document.getElementById('f_invoiceNo').value = record.invoiceNo;
+    document.getElementById('f_addressee').value = record.addressee || "";
+
+    document.querySelector(`input[name="f_method"][value="${record.method}"]`).checked = true;
+    togglePostFields();
+    document.getElementById('f_provider').value = record.postalProvider || "";
+    document.getElementById('f_docketNo').value = record.docketNo || "";
+
+    document.getElementById('f_city').value = record.city;
+    document.getElementById('f_pinCode').value = record.pinCode;
+    document.getElementById('f_address').value = record.officialAddress || "";
+
+    document.getElementById('f_status').value = record.status;
+    toggleDeliveryStatus();
+    document.getElementById('f_dateDelivered').value = reverseFormatDate(record.dateDelivered);
+    document.getElementById('f_notes').value = record.notes || "";
+
+    ['f_company', 'f_city', 'f_pinCode', 'f_address'].forEach(id => {
+        document.getElementById(id).dispatchEvent(new Event('input'));
+    });
+
+    document.getElementById('editBanner').classList.remove('hidden');
+    document.getElementById('editBannerEntryId').textContent = record.entryId;
+    document.getElementById('submitBtnText').textContent = 'UPDATE RECORD';
+
+    document.getElementById('entryForm').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditMode() {
+    resetEntryForm();
+}
+
+        // ==========================================
+        // API MOCK WRAPPER (SANDBOX PREVIEW)
+        // ==========================================
+        // Synthetic data only; changes persist until the page is reloaded.
+        const demoData = {
+            companies: [{companyId:'C1000', company:'Sample Supplier A'}, {companyId:'C1001', company:'Sample Supplier B'}],
+            addresses: [
+                {addressId:'A5000', companyId:'C1000', city:'Mumbai', pinCode:'400001', address:'Demo Office 1'},
+                {addressId:'A5001', companyId:'C1000', city:'Mumbai', pinCode:'400002', address:'Demo Office 2'},
+                {addressId:'A5002', companyId:'C1000', city:'Delhi', pinCode:'110001', address:'Demo Office 3'},
+                {addressId:'A5003', companyId:'C1001', city:'Pune', pinCode:'411001', address:'Demo Office 4'}
+            ],
+            invoices: [{entryId:'ENT-1000', companyId:'C1000', addressId:'A5000', company:'Sample Supplier A', invoiceNo:'DEMO-001', docType:'Invoice', addressee:'Demo Recipient', dateSent:'10-05-2026', city:'Mumbai', pinCode:'400001', officialAddress:'Demo Office 1', method:'Post', postalProvider:'Others', docketNo:'DEMO-TRACK-1', status:'Sent', dateDelivered:'', notes:''}]
+        };
+        let demoSequence = 1001;
+        function demoCall(name, ...args) {
+            const ok = message => ({success:true, message});
+            const fmt = date => date ? date.split('-').reverse().join('-') : '';
+            if (name === 'fetchLightweightCache') return {success:true, data:JSON.parse(JSON.stringify(demoData))};
+            if (name === 'submitInvoiceData' || name === 'updateInvoiceEntry') {
+                const p = JSON.parse(args[0]);
+                const existing = demoData.invoices.findIndex(r => r.entryId === p.entryId);
+                if (name === 'updateInvoiceEntry' && existing < 0) throw Error('Record not found');
+                if (p.isNewCompany === 'true') {
+                    p.companyId = 'C' + demoSequence++;
+                    demoData.companies.push({companyId:p.companyId, company:p.company});
+                }
+                if (p.isNewAddress === 'true' || p.isNewCompany === 'true') {
+                    p.addressId = 'A' + (5000 + demoSequence++);
+                    demoData.addresses.push({addressId:p.addressId, companyId:p.companyId, city:p.city, pinCode:p.pinCode, address:p.address});
+                }
+                const row = {...p, entryId:p.entryId || 'ENT-' + demoSequence++, officialAddress:p.address, postalProvider:p.provider, dateSent:fmt(p.dateSent), dateDelivered:fmt(p.dateDelivered)};
+                if (existing >= 0) demoData.invoices[existing] = row; else demoData.invoices.unshift(row);
+                return ok('Demo record saved.');
+            }
+            const i = demoData.invoices.findIndex(r => r.entryId === args[0]);
+            if (i < 0) throw Error('Record not found');
+            if (name === 'deleteInvoiceEntry') demoData.invoices.splice(i,1);
+            else if (name === 'updateDeliveryStatus') {
+                demoData.invoices[i].status = args[1] ? 'Delivered' : 'Sent';
+                demoData.invoices[i].dateDelivered = fmt(args[1]);
+            } else throw Error('Unknown demo operation');
+            return ok('Demo record updated.');
+        }
+
+        function apiCall(functionName, ...args) {
+            return new Promise((resolve, reject) => {
+                if (typeof google !== 'undefined' && google.script && google.script.run) {
+                    google.script.run
+                        .withSuccessHandler(res => {
+                            try { resolve(JSON.parse(res)); } 
+                            catch (e) { reject("JSON Parse Error"); }
+                        })
+                        .withFailureHandler(reject)
+                        [functionName](...args);
+                } else {
+                    try { resolve(demoCall(functionName, ...args)); }
+                    catch (error) { reject(error); }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
