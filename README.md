@@ -48,7 +48,13 @@ flowchart TD
 
 ## Try the demo
 
-Open `index.html` in a modern browser, or publish the repository through GitHub Pages (main branch, root directory). Click **Log In**. No credentials are needed. Select Sample Supplier A, then Mumbai, and inspect the PIN and address suggestions. Try creating a record and reconciling it in the Sent Queue. Demo changes are held in memory and disappear on reload. The demo does not connect to Google Sheets. Internet access is needed for the Tailwind CDN and Google Fonts.
+Open `index.html` in a modern browser, or publish the repository through GitHub Pages (main branch, root directory). Click **Explore demo**. No credentials are needed.
+
+The preview opens with 36 fictional dispatch records (18 Sent, 18 Delivered), six suppliers and 15 saved destinations across multiple cities, with invoices, credit notes, debit notes, courier and hand delivery, varied dates and remarks. The larger dataset supports filtering, pagination and testing delivery reconciliation.
+
+On your first visit, a ten-step interactive walkthrough introduces the app, asks you to choose an existing supplier and destination, create a sample courier dispatch, search and inspect the saved record, filter the Sent Queue by docket, confirm delivery, and verify the delivered record in Search. It highlights the actual interface controls and unlocks Next only after the task is completed. Use **Start / restart guide**, **Skip guide**, or **Reset demo data** to explore at your own pace. The guide remembers completion or dismissal in browser local storage when available; records themselves are held only in memory and disappear on reload. Reset removes all practice changes and restores the fictional starting dataset.
+
+The demo does not connect to Google Sheets. The walkthrough and reset controls are only enabled in browser demo mode. Internet access is needed for the Tailwind CDN and Google Fonts.
 
 ## Deploy a private Google Sheets-backed instance
 
@@ -73,7 +79,7 @@ The button is an entry screen, not authentication. Do not deploy this backend to
 
 ## Development and verification
 
-Originally co-developed with Claude and Gemini as an AI-assisted MIS and business process digitization project. The portfolio edition removes organization branding, credentials and the original spreadsheet URL, introduces a synthetic in-memory demo and uses explicit spreadsheet configuration. Frontend and backend JavaScript syntax were checked with Node.js. Live Apps Script deployment and browser end-to-end testing have not been performed for this edition.
+Originally co-developed with Claude and Gemini as an AI-assisted MIS and business process digitization project. The portfolio edition removes organization branding, credentials and the original spreadsheet URL, introduces a synthetic in-memory demo and uses explicit spreadsheet configuration. Frontend and backend JavaScript syntax were checked with Node.js. The demo's expanded dataset, guided action gating, mock creation, delivery confirmation, and reset logic were exercised in a Node.js state-model test. Live Apps Script deployment and full browser end-to-end testing have not been performed for this edition.
 
 ## Publication and data privacy
 

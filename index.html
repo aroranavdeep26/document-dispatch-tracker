@@ -256,6 +256,24 @@ html.dark .icon-btn:hover { color: var(--accent); }
 html.dark {
     --bg-reconcile: #2c2c30;   /* subtle step up from --bg-card (#232326) */
 }
+        /* Demo guide stays in the page, leaving the highlighted control interactive. */
+        .demo-toolbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;font-size:.84rem;color:var(--text-secondary)}
+        .demo-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+        .demo-guide {position:sticky;top:4rem;z-index:25;padding:1rem;margin-bottom:1.5rem;border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:.75rem;background:var(--bg-card);color:var(--text-primary);box-shadow:0 4px 16px rgba(0,0,0,.13)}
+        .demo-guide-top {display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.76rem;font-weight:700;color:var(--accent-text)}
+        .demo-guide h2 {font-size:1.1rem;font-weight:700;margin:.5rem 0 .2rem}
+        .demo-guide p {font-size:.86rem;line-height:1.45;margin:0 0 .4rem}
+        .demo-guide progress {width:100%;height:.35rem;accent-color:var(--accent);display:block;margin-top:.45rem}
+        .demo-guide-footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}
+        .demo-button {font-size:.8rem;font-weight:600;border:1px solid var(--border-strong);border-radius:.4rem;padding:.45rem .7rem;color:var(--text-primary);background:var(--bg-card);cursor:pointer}
+        .demo-toolbar.hidden,.demo-guide.hidden,.demo-guide .hidden {display:none!important}
+        .demo-button-primary {color:white;background:#b43125;border-color:#b43125}
+        .demo-button:disabled {opacity:.5;cursor:not-allowed}
+        .demo-highlight {outline:3px solid var(--accent)!important;outline-offset:3px;scroll-margin-top:19rem}
+        #demoGuideStatus {color:var(--text-secondary);font-size:.78rem}
+        #demoGuideStatus[data-complete="true"] {color:var(--success);font-weight:600}
+        @media(max-height:560px){.demo-guide{position:relative;top:auto}}
+        @media(max-width:640px){.demo-guide{padding:.7rem}.demo-guide h2{font-size:1rem}.demo-guide p{font-size:.8rem}}
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16">
@@ -298,15 +316,15 @@ html.dark {
                     <span class="font-bold text-lg tracking-tight header-title hidden sm:block">Invoice Records</span>
                 </div>
                 <nav class="flex space-x-1 sm:space-x-2 flex-grow sm:flex-grow-0 justify-center">
-                    <button id="tab-view1" onclick="switchView('view1')" class="nav-tab active px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
+                    <button id="tab-view1" aria-label="Data Entry" title="Data Entry" onclick="switchView('view1')" class="nav-tab active px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
                         <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         <span class="hidden sm:inline">Data Entry</span>
                     </button>
-                    <button id="tab-view2" onclick="switchView('view2')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
+                    <button id="tab-view2" aria-label="Search" title="Search" onclick="switchView('view2')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center">
                         <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         <span class="hidden sm:inline">Search</span>
                     </button>
-                    <button id="tab-view3" onclick="switchView('view3')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center relative">
+                    <button id="tab-view3" aria-label="Sent Queue" title="Sent Queue" onclick="switchView('view3')" class="nav-tab px-3 sm:px-4 py-2 rounded-md text-sm font-semibold transition flex items-center relative">
                         <svg class="w-4 h-4 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                         <span class="hidden sm:inline">Sent Queue</span>
                         <span id="pendingBadge" class="absolute top-1 right-1 sm:-top-1 sm:-right-2 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">0</span>
@@ -332,6 +350,28 @@ html.dark {
         </header>
 
         <main class="max-w-[1800px] mx-auto w-full px-4 lg:px-10 py-8 flex-grow">
+            <div id="demoToolbar" class="demo-toolbar hidden">
+                <span><strong>Practice mode</strong> · <span id="demoStats"></span> · All records are fictional.</span>
+                <div class="demo-actions">
+                    <button type="button" class="demo-button" onclick="startDemoGuide()">Start / restart guide</button>
+                    <button type="button" class="demo-button" onclick="resetDemoData()">Reset demo data</button>
+                </div>
+            </div>
+            <section id="demoGuide" class="demo-guide hidden" aria-label="Interactive demo walkthrough">
+                <div class="demo-guide-top"><span id="demoGuideStep"></span><button type="button" class="demo-button" onclick="closeDemoGuide()">Skip guide</button></div>
+                <progress id="demoGuideProgress" value="1" max="10" aria-label="Walkthrough progress"></progress>
+                <h2 id="demoGuideTitle"></h2>
+                <p id="demoGuideText"></p>
+                <div id="demoGuideStatus" role="status" aria-live="polite"></div>
+                <div class="demo-guide-footer">
+                    <div class="demo-actions">
+                        <button type="button" id="demoGuideBack" class="demo-button" onclick="moveDemoGuide(-1)">Back</button>
+                        <button type="button" id="demoGuideLocate" class="demo-button hidden" onclick="locateDemoTarget()">Show me where</button>
+                        <button type="button" id="demoGuideFill" class="demo-button hidden" onclick="fillDemoDispatch()">Fill sample fields</button>
+                    </div>
+                    <button type="button" id="demoGuideNext" class="demo-button demo-button-primary" onclick="moveDemoGuide(1)">Next</button>
+                </div>
+            </section>
             <!-- VIEW 1: DATA ENTRY FORM -->
             <div id="view1" class="view-section">
                 <div class="mb-6 flex justify-between items-end">
@@ -637,8 +677,12 @@ html.dark {
             initSpreadsheetButton();
 
             // Detect isolated canvas (for demo/preview without Google Script env)
-            if (typeof google === 'undefined') {
+            if (isDemoMode()) {
                 document.querySelector(".auth-subtitle").textContent = "Demo mode — synthetic data only";
+                document.getElementById('loginBtnText').textContent = 'Explore demo';
+                document.getElementById('demoToolbar').classList.remove('hidden');
+                document.addEventListener('input', refreshDemoGuide);
+                document.addEventListener('change', refreshDemoGuide);
             }
         };
 
@@ -671,6 +715,7 @@ html.dark {
         // LOGOUT
         // ==========================================
         function handleLogout() {
+            if (isDemoMode()) closeDemoGuide(false);
             // Clear app data from memory
             appData = { companies: [], addresses: [], invoices: [] };
             expandedRowId = null;
@@ -698,7 +743,7 @@ html.dark {
             const overlay = document.getElementById('authOverlay');
             overlay.classList.remove('hidden', 'opacity-0');
             document.getElementById('loginBtn').disabled = false;
-            document.getElementById('loginBtnText').textContent = 'Log In';
+            document.getElementById('loginBtnText').textContent = isDemoMode() ? 'Explore demo' : 'Log In';
         }
 
         // ==========================================
@@ -729,6 +774,7 @@ html.dark {
             expandedRowId = null;
             if (viewId === 'view2') renderSearchTable();
             if (viewId === 'view3') renderPendingTable();
+            refreshDemoGuide();
         }
 
         function showToast(message, type) {
@@ -757,6 +803,7 @@ html.dark {
             document.getElementById('authOverlay').classList.add('hidden');
             document.getElementById('appContainer').classList.remove('hidden');
             await fetchData();
+            if (isDemoMode() && !demoGuideSeen()) startDemoGuide();
         }
 
         async function fetchData() {
@@ -782,6 +829,7 @@ html.dark {
                 showToast("Connection error", "error");
             } finally {
                 loader.classList.add('hidden');
+                if (isDemoMode()) { updateDemoStats(); refreshDemoGuide(); }
             }
         }
 
@@ -1068,7 +1116,7 @@ const isEditMode = !!entryIdVal;
                 if(res.success) {
                     showToast(res.message, "success");
                     resetEntryForm();
-                    fetchData(); // Trigger silent background refresh
+                    await fetchData();
                 } else {
                     showToast(res.message, "error");
                 }
@@ -1114,6 +1162,7 @@ const isEditMode = !!entryIdVal;
                 chevron.style.transform = 'rotate(180deg)';
                 expandedRowId = id;
             }
+            refreshDemoGuide();
         }
         function paginateTable(tableId, paginationId, rowsPerPage = 15) { 
             const table = document.getElementById(tableId); 
@@ -1175,6 +1224,7 @@ const isEditMode = !!entryIdVal;
             const tbody = document.getElementById('searchTableBody');
             const emptyState = document.getElementById('searchEmptyState');
             tbody.innerHTML = '';
+            expandedRowId = null;
 
             const filtered = appData.invoices.filter(d => d.company && d.company.toLowerCase().includes(query));
 
@@ -1265,6 +1315,7 @@ const isEditMode = !!entryIdVal;
             const tbody = document.getElementById('pendingTableBody');
             const emptyState = document.getElementById('pendingEmptyState');
             tbody.innerHTML = '';
+            expandedRowId = null;
 
             const pending = appData.invoices.filter(d => d.status === 'Sent' && (d.docketNo || '').toLowerCase().includes(dockQuery) && (d.company || '').toLowerCase().includes(compQuery));
 
@@ -1354,7 +1405,7 @@ const isEditMode = !!entryIdVal;
                 const res = await apiCall('updateDeliveryStatus', entryId, dateVal);
                 if(res.success) {
                     showToast(res.message, "success");
-                    fetchData(); // Silently refresh dataset
+                    await fetchData();
                 } else {
                     showToast(res.message, "error");
                 }
@@ -1403,6 +1454,7 @@ function editEntry(entryId) {
 
     document.getElementById('f_entryId').value = record.entryId;
     document.getElementById('f_company').value = record.company;
+    document.getElementById('f_company').dispatchEvent(new Event('input'));
     document.getElementById('f_dateSent').value = reverseFormatDate(record.dateSent);
     document.getElementById('f_docType').value = record.docType;
     document.getElementById('f_invoiceNo').value = record.invoiceNo;
@@ -1414,17 +1466,16 @@ function editEntry(entryId) {
     document.getElementById('f_docketNo').value = record.docketNo || "";
 
     document.getElementById('f_city').value = record.city;
+    document.getElementById('f_city').dispatchEvent(new Event('input'));
     document.getElementById('f_pinCode').value = record.pinCode;
+    document.getElementById('f_pinCode').dispatchEvent(new Event('input'));
     document.getElementById('f_address').value = record.officialAddress || "";
+    document.getElementById('f_address').dispatchEvent(new Event('input'));
 
     document.getElementById('f_status').value = record.status;
     toggleDeliveryStatus();
     document.getElementById('f_dateDelivered').value = reverseFormatDate(record.dateDelivered);
     document.getElementById('f_notes').value = record.notes || "";
-
-    ['f_company', 'f_city', 'f_pinCode', 'f_address'].forEach(id => {
-        document.getElementById(id).dispatchEvent(new Event('input'));
-    });
 
     document.getElementById('editBanner').classList.remove('hidden');
     document.getElementById('editBannerEntryId').textContent = record.entryId;
@@ -1441,17 +1492,180 @@ function cancelEditMode() {
         // API MOCK WRAPPER (SANDBOX PREVIEW)
         // ==========================================
         // Synthetic data only; changes persist until the page is reloaded.
-        const demoData = {
-            companies: [{companyId:'C1000', company:'Sample Supplier A'}, {companyId:'C1001', company:'Sample Supplier B'}],
-            addresses: [
-                {addressId:'A5000', companyId:'C1000', city:'Mumbai', pinCode:'400001', address:'Demo Office 1'},
-                {addressId:'A5001', companyId:'C1000', city:'Mumbai', pinCode:'400002', address:'Demo Office 2'},
-                {addressId:'A5002', companyId:'C1000', city:'Delhi', pinCode:'110001', address:'Demo Office 3'},
-                {addressId:'A5003', companyId:'C1001', city:'Pune', pinCode:'411001', address:'Demo Office 4'}
-            ],
-            invoices: [{entryId:'ENT-1000', companyId:'C1000', addressId:'A5000', company:'Sample Supplier A', invoiceNo:'DEMO-001', docType:'Invoice', addressee:'Demo Recipient', dateSent:'10-05-2026', city:'Mumbai', pinCode:'400001', officialAddress:'Demo Office 1', method:'Post', postalProvider:'Others', docketNo:'DEMO-TRACK-1', status:'Sent', dateDelivered:'', notes:''}]
-        };
-        let demoSequence = 1001;
+        function isDemoMode() {
+            return !(typeof google !== 'undefined' && google.script && google.script.run);
+        }
+
+        function buildDemoData() {
+            const companies = Array.from({length: 6}, (_, i) => ({
+                companyId: 'C' + (1000 + i), company: 'Sample Supplier ' + 'ABCDEF'[i]
+            }));
+            // Invented office names, multiple locations and some shared PINs demonstrate cascading suggestions.
+            const locations = [
+                [0,'Mumbai','400001','Demo Office 1'], [0,'Mumbai','400002','Demo Office 2'],
+                [0,'Delhi','110001','Demo Office 3'], [1,'Pune','411001','Demo Office 4'],
+                [0,'Mumbai','400001','Demo Finance Annex'], [1,'Nagpur','440001','Demo Central Depot'],
+                [1,'Pune','411002','Demo Accounts Branch'], [2,'Ahmedabad','380001','Demo Paper Division'],
+                [2,'Surat','395003','Demo Warehouse'], [3,'Chennai','600001','Demo Southern Office'],
+                [3,'Bengaluru','560001','Demo Procurement Desk'], [4,'Kolkata','700001','Demo Eastern Office'],
+                [4,'Bhubaneswar','751001','Demo Regional Depot'], [5,'Hyderabad','500001','Demo Billing Office'],
+                [5,'Indore','452001','Demo Distribution Centre']
+            ];
+            const addresses = locations.map(([company,city,pinCode,address],i) => ({
+                addressId:'A'+(5000+i), companyId:companies[company].companyId, city, pinCode, address
+            }));
+            const dateAgo = days => {
+                const d = new Date(); d.setDate(d.getDate()-days);
+                return [String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('-');
+            };
+            const types = ['Invoice','Credit Note','Debit Note'];
+            const couriers = ['SpeedPost','DTDC','BlueDart','Professional Couriers'];
+            const notes = ['Awaiting acknowledgment','Original document enclosed','Follow up with accounts team','Monthly statement support','Duplicate copy for filing',''];
+            const invoices = Array.from({length: 36}, (_,i) => {
+                const a = addresses[i % addresses.length];
+                const c = companies.find(x => x.companyId === a.companyId);
+                const docType = types[i % types.length];
+                const method = i % 5 === 0 ? 'Hand' : 'Post';
+                const status = i % 4 === 1 || i % 4 === 3 ? 'Delivered' : 'Sent';
+                const days = 3+i;
+                return {entryId:'ENT-'+(1000+i), companyId:c.companyId, addressId:a.addressId,
+                    company:c.company, invoiceNo:['INV','CN','DN'][i%3]+'-DEMO-'+String(i+1).padStart(3,'0'),
+                    docType, addressee:['Demo Accounts Team','Demo Finance Desk','Demo Receiving Clerk'][i%3],
+                    dateSent:dateAgo(days), city:a.city, pinCode:a.pinCode, officialAddress:a.address,
+                    method, postalProvider:method==='Post' ? couriers[i%4] : '',
+                    docketNo:method==='Post' ? 'DEMO-TRACK-'+String(i+1).padStart(3,'0') : '',
+                    status,dateDelivered:status==='Delivered' ? dateAgo(days-2) : '',notes:notes[i%notes.length]};
+            });
+            return {companies, addresses, invoices};
+        }
+        let demoData = buildDemoData();
+        let demoSequence = 1036;
+
+        // Walkthrough state is browser-only: no backend call is made to start, reset or finish a guide.
+        const GUIDE_SEEN_KEY = 'dispatch-demo-guide-v1';
+        let demoGuide = null;
+        const guideEl = id => document.getElementById(id);
+        const guideValue = id => (guideEl(id)?.value || '').trim();
+        const inView = id => !guideEl(id).classList.contains('hidden');
+        const guideCompany = 'Sample Supplier A';
+        const guideDestination = () => guideValue('f_city').toLowerCase()==='mumbai' &&
+            guideValue('f_pinCode')==='400001' && guideValue('f_address')==='Demo Office 1' &&
+            guideValue('f_isNewAddress')==='false';
+        const guideRecord = () => demoGuide && appData.invoices.find(row => row.invoiceNo === demoGuide.reference && row.docketNo === demoGuide.reference);
+        const guideSearch = () => inView('view2') && guideValue('searchInput').toLowerCase()===guideCompany.toLowerCase();
+        const guideQueue = () => inView('view3') && guideValue('pendDelInput').toLowerCase()===demoGuide.reference.toLowerCase() &&
+            (!guideValue('pendDelCompInput') || guideCompany.toLowerCase().includes(guideValue('pendDelCompInput').toLowerCase()));
+        function demoGuideSeen() {
+            try { return localStorage.getItem(GUIDE_SEEN_KEY)==='1'; } catch { return false; }
+        }
+        function markDemoGuideSeen() {
+            try { localStorage.setItem(GUIDE_SEEN_KEY,'1'); } catch { /* private browsers may reject storage */ }
+        }
+        function guideSteps() {
+            const row = guideRecord();
+            const id = row?.entryId;
+            const ref = demoGuide.reference;
+            return [
+                {title:'Welcome to Document Dispatch Tracker', text:'You are the dispatch clerk for a fictional supplier. Record a courier dispatch, find it later, and confirm its delivery. All changes stay in this browser session. Start when ready.', check:()=>true},
+                {title:'Choose a known supplier', text:'In Data Entry, type or select Sample Supplier A in Company Name. Notice how its existing destination choices become available.', check:()=>inView('view1') && guideValue('f_companyId')==='C1000', target:()=>inView('view1')?'f_company':'tab-view1'},
+                {title:'Reuse an existing destination', text:'Choose Mumbai, then PIN 400001, then Demo Office 1 using the suggestions (or type the values). The app matches a saved address instead of creating a duplicate.', check:()=>inView('view1') && guideDestination(), target:()=>!inView('view1')?'tab-view1':guideValue('f_city').toLowerCase()!=='mumbai'?'f_city':guideValue('f_pinCode')!=='400001'?'f_pinCode':'f_address'},
+                {title:'Record a courier dispatch', text:'Click Fill sample fields to populate the invoice reference, recipient, date, courier and docket number. Review the values, keep status Sent, then click SAVE RECORD. This adds one pending dispatch.', check:()=>!!row, target:()=>!inView('view1')?'tab-view1':guideValue('f_invoiceNo')===ref?'submitBtn':'demoGuideFill',fill:true},
+                {title:'Find the dispatch in Search', text:'Open the Search tab and type Sample Supplier A into the company search box. The register narrows to that supplier, including both sent and delivered records.', check:()=>guideSearch(), target:()=>inView('view2')?'searchInput':'tab-view2'},
+                {title:'Inspect the dispatch details', text:'Click the row for '+ref+' to expand it. Review the destination, courier, docket reference and record actions. This is your searchable dispatch history.', check:()=>guideSearch() && !!id && expandedRowId===id && !!guideEl('s-detail-'+id) && !guideEl('s-detail-'+id).classList.contains('hidden'), target:()=>!inView('view2')?'tab-view2':!guideSearch()?'searchInput':id?'s-icon-'+id:null},
+                {title:'Find the dispatch in Sent Queue', text:'Open Sent Queue and enter '+ref+' in Filter by Docket No. The queue contains only deliveries that have not yet been confirmed.', check:()=>guideQueue(), target:()=>inView('view3')?'pendDelInput':'tab-view3'},
+                {title:'Confirm the delivery', text:'Click MARK DELIVERED on your dispatch, choose a verified delivery date (today for this exercise), and click CONFIRM SAVE. Observe that the entry disappears from the pending queue and the badge decreases.', check:()=>row?.status==='Delivered',target:()=>!inView('view3')?'tab-view3':!guideQueue()?'pendDelInput':id && expandedRowId===id?(guideValue('date-'+id)?'btn-rec-'+id:'date-'+id):id?'p-icon-'+id:null},
+                {title:'Verify the completed record', text:'Go back to Search, filter Sample Supplier A, and expand '+ref+' again. It now shows Delivered and the verified date, demonstrating how reconciliation preserves the dispatch history.', check:()=>row?.status==='Delivered' && guideSearch() && expandedRowId===id && !!guideEl('s-detail-'+id) && !guideEl('s-detail-'+id).classList.contains('hidden'),target:()=>!inView('view2')?'tab-view2':!guideSearch()?'searchInput':id?'s-icon-'+id:null},
+                {title:'You have completed the workflow', text:'You reused master data, recorded a dispatch, retrieved its details, and reconciled delivery. Explore additional invoices, credit notes and debit notes; try editing records or filtering the remaining queue. Reset demo data whenever you want a fresh practice session.',check:()=>true}
+            ];
+        }
+        function startDemoGuide() {
+            if (!isDemoMode()) return;
+            demoGuide = {index:0,reference:'GUIDE-'+Date.now().toString(36).toUpperCase(),completed:new Set()};
+            resetEntryForm();
+            ['searchInput','pendDelInput','pendDelCompInput'].forEach(id=>guideEl(id).value='');
+            switchView('view1');
+            guideEl('demoGuide').classList.remove('hidden');
+            window.scrollTo({top:0});
+            refreshDemoGuide();
+        }
+        function closeDemoGuide(remember=true) {
+            if (!isDemoMode()) return;
+            demoGuide = null;
+            guideEl('demoGuide').classList.add('hidden');
+            document.querySelectorAll('.demo-highlight').forEach(el=>el.classList.remove('demo-highlight'));
+            if (remember) markDemoGuideSeen();
+        }
+        function refreshDemoGuide() {
+            if (!isDemoMode() || !demoGuide) return;
+            const steps = guideSteps();
+            const i = demoGuide.index;
+            const step = steps[i];
+            if (step.check()) demoGuide.completed.add(i);
+            const done = demoGuide.completed.has(i);
+            guideEl('demoGuideStep').textContent = 'Step '+(i+1)+' of '+steps.length;
+            guideEl('demoGuideProgress').max=steps.length;
+            guideEl('demoGuideProgress').value=i+1;
+            guideEl('demoGuideTitle').textContent=step.title;
+            guideEl('demoGuideText').textContent=step.text;
+            const status = guideEl('demoGuideStatus');
+            const message = i===0 || i===steps.length-1 ? '' : done ? '✓ Task completed — continue when ready.' : 'Complete the task to unlock Next.';
+            if(status.textContent!==message) status.textContent=message;
+            status.dataset.complete=String(done);
+            guideEl('demoGuideBack').disabled=i===0;
+            guideEl('demoGuideNext').disabled=!done;
+            guideEl('demoGuideNext').textContent=i===0?'Start walkthrough':i===steps.length-1?'Finish guide':'Next';
+            guideEl('demoGuideFill').classList.toggle('hidden',!step.fill || done);
+            document.querySelectorAll('.demo-highlight').forEach(el=>el.classList.remove('demo-highlight'));
+            const target = !done && step.target ? guideEl(step.target()) : null;
+            const visible = target && target.getClientRects().length>0;
+            if (visible) target.classList.add('demo-highlight');
+            guideEl('demoGuideLocate').classList.toggle('hidden',!visible);
+        }
+        function locateDemoTarget() {
+            const target=document.querySelector('.demo-highlight');
+            if (target) target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
+        }
+        function moveDemoGuide(delta) {
+            if (!demoGuide) return;
+            refreshDemoGuide();
+            if (delta>0 && !demoGuide.completed.has(demoGuide.index)) return;
+            if(delta>0 && demoGuide.index===guideSteps().length-1) { closeDemoGuide(); return; }
+            demoGuide.index=Math.max(0,demoGuide.index+delta);
+            refreshDemoGuide();
+            locateDemoTarget();
+        }
+        function fillDemoDispatch() {
+            if(!isDemoMode() || !demoGuide || demoGuide.index!==3 || guideRecord()) return;
+            if(!inView('view1') || guideValue('f_companyId')!=='C1000' || !guideDestination()) {
+                showToast('Complete the supplier and destination steps first.','error');return;
+            }
+            guideEl('f_docType').value='Invoice';
+            guideEl('f_invoiceNo').value=demoGuide.reference;
+            guideEl('f_addressee').value='Demo Accounts Team';
+            guideEl('f_dateSent').valueAsDate=new Date();
+            document.querySelector('input[name="f_method"][value="Post"]').checked=true;
+            togglePostFields();
+            guideEl('f_provider').value='SpeedPost';
+            guideEl('f_docketNo').value=demoGuide.reference;
+            guideEl('f_status').value='Sent';
+            toggleDeliveryStatus();
+            guideEl('f_notes').value='Walkthrough practice dispatch';
+            refreshDemoGuide();
+            locateDemoTarget();
+        }
+        function updateDemoStats() {
+            const count=appData.invoices.filter(row=>row.status==='Sent').length;
+            guideEl('demoStats').textContent=appData.invoices.length+' records · '+count+' pending · '+appData.companies.length+' suppliers';
+        }
+        async function resetDemoData() {
+            if(!isDemoMode() || !confirm('Reset all practice changes and restore the original fictional records?')) return;
+            closeDemoGuide(false);
+            demoData=buildDemoData();
+            demoSequence=1036;
+            await fetchData();
+            startDemoGuide();
+            showToast('Demo data restored.','success');
+        }
         function demoCall(name, ...args) {
             const ok = message => ({success:true, message});
             const fmt = date => date ? date.split('-').reverse().join('-') : '';
@@ -1484,7 +1698,7 @@ function cancelEditMode() {
 
         function apiCall(functionName, ...args) {
             return new Promise((resolve, reject) => {
-                if (typeof google !== 'undefined' && google.script && google.script.run) {
+                if (!isDemoMode()) {
                     google.script.run
                         .withSuccessHandler(res => {
                             try { resolve(JSON.parse(res)); } 
