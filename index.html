@@ -274,6 +274,12 @@ html.dark {
         #demoGuideStatus[data-complete="true"] {color:var(--success);font-weight:600}
         @media(max-height:560px){.demo-guide{position:relative;top:auto}}
         @media(max-width:640px){.demo-guide{padding:.7rem}.demo-guide h2{font-size:1rem}.demo-guide p{font-size:.8rem}}
+        .saved-choices { display:none; margin-top:.45rem; font-size:.76rem; color:var(--text-secondary); }
+        .saved-choices[data-active="true"] { display:block; }
+        .saved-choices-options { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem; }
+        .saved-choice { padding:.35rem .65rem; border:1px solid var(--border-strong); border-radius:.4rem; background:var(--bg-card); color:var(--text-primary); cursor:pointer; text-align:left; overflow-wrap:anywhere; line-height:1.35; }
+        .saved-choice:hover,.saved-choice:focus-visible { border-color:var(--accent); color:var(--accent-text); background:var(--accent-bg); outline:2px solid var(--accent); outline-offset:1px; }
+        .saved-choice[aria-pressed="true"] { background:var(--accent-bg); color:var(--accent-text); border-color:var(--accent); font-weight:600; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16">
@@ -401,9 +407,10 @@ html.dark {
                         </div>
                         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Company Name *</label>
+                                <label for="f_company" class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Company Name *</label>
                                 <input type="text" id="f_company" list="company_list" class="inp w-full px-4 py-3 rounded-lg border focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none text-sm transition-all" required tabindex="1" autocomplete="off">
                                 <datalist id="company_list"></datalist>
+                                <div id="choices-f_company" class="saved-choices" role="group" aria-label="Saved companies"></div>
                             </div>
                             
                             <div class="md:col-span-1">
@@ -439,19 +446,22 @@ html.dark {
                         </div>
                         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Destination City *</label>
+                                <label for="f_city" class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Destination City *</label>
                                 <input type="text" id="f_city" list="dl_cities" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" required disabled tabindex="6" autocomplete="off">
                                 <datalist id="dl_cities" ></datalist>
+                                <div id="choices-f_city" class="saved-choices" role="group" aria-label="Saved cities"></div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Postal Index Number (PIN) *</label>
+                                <label for="f_pinCode" class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Postal Index Number (PIN) *</label>
                                 <input type="text" id="f_pinCode" list="dl_pinCodes" pattern="\d{6}" maxlength="6" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" placeholder="6-digit integer" required disabled tabindex="7" autocomplete="off">
                                 <datalist id="dl_pinCodes"></datalist>
+                                <div id="choices-f_pinCode" class="saved-choices" role="group" aria-label="Saved PIN codes"></div>
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Official Address of Recipient *</label>
+                                <label for="f_address" class="block text-xs font-semibold lbl mb-2 uppercase tracking-wider">Official Address of Recipient *</label>
                                 <input type="text" id="f_address" list="dl_addresses" class="inp inp-disabled w-full px-4 py-3 rounded-lg border focus:border-red-500 outline-none text-sm transition-all" required disabled tabindex="8" autocomplete="off">
                                 <datalist id="dl_addresses"></datalist>
+                                <div id="choices-f_address" class="saved-choices" role="group" aria-label="Saved addresses"></div>
                             </div>
 
                             <div class="md:col-span-2 pt-4 border-t tbl-divider">
@@ -902,172 +912,172 @@ function resetEntryForm() {
     document.getElementById('f_dateSent').valueAsDate = new Date();
     togglePostFields();
     toggleDeliveryStatus();
+    document.getElementById('f_company').dispatchEvent(new Event('input', {bubbles:true}));
 }
         // --- RELATIONAL STATE MACHINE PROGRESSION ---
 function setupRelationalFormListeners() {
-    const fCompany = document.getElementById('f_company');
-    const fCity = document.getElementById('f_city');
-    const fPinCode = document.getElementById('f_pinCode');
-    const fAddress = document.getElementById('f_address');
+    const field = id => document.getElementById(id);
+    const fCompany = field('f_company'), fCity = field('f_city'), fPinCode = field('f_pinCode'), fAddress = field('f_address');
+    const fCompanyId = field('f_companyId'), fIsNewCompany = field('f_isNewCompany');
+    const fAddressId = field('f_addressId'), fIsNewAddress = field('f_isNewAddress');
+    let lastCompany = '', lastCity = '', lastPin = '';
 
-    const fCompanyId = document.getElementById('f_companyId');
-    const fIsNewCompany = document.getElementById('f_isNewCompany');
-    const fAddressId = document.getElementById('f_addressId');
-    const fIsNewAddress = document.getElementById('f_isNewAddress');
-
-    let lastResolvedCompanyId = null;   // NEW: tracks last companyId (or "" for new-company state)
-
-    function clearDownstream(level) {
-        if (level === 'city') {
-            fCity.value = "";
-            document.getElementById('dl_cities').innerHTML = '';
-        }
-        if (level === 'city' || level === 'pin') {
-            fPinCode.value = "";
-            document.getElementById('dl_pinCodes').innerHTML = '';
-        }
-        fAddress.value = "";
-        document.getElementById('dl_addresses').innerHTML = '';
-        fAddressId.value = "";
-        fIsNewAddress.value = "true";
+    const setEnabled = (input, enabled) => {
+        input.disabled = !enabled;
+        input.classList.toggle('inp-disabled', !enabled);
+    };
+    function clearAddress() {
+        fAddress.value = '';
+        fAddressId.value = '';
+        fIsNewAddress.value = 'true';
+    }
+    function clearPinAndAddress() {
+        fPinCode.value = '';
+        lastPin = '';
+        clearAddress();
+    }
+    function clearDestination() {
+        fCity.value = '';
+        lastCity = '';
+        clearPinAndAddress();
+    }
+    function checkAddressDeduplication() {
+        const match = fCompanyId.value && appData.addresses.find(addr =>
+            addr.companyId === fCompanyId.value &&
+            normalizedChoice(addr.city) === normalizedChoice(fCity.value) &&
+            normalizedChoice(addr.pinCode) === normalizedChoice(fPinCode.value) &&
+            String(addr.address || '').replace(/\s+/g,' ').trim() === fAddress.value.replace(/\s+/g,' ').trim()
+        );
+        fAddressId.value = match ? match.addressId : '';
+        fIsNewAddress.value = match ? 'false' : 'true';
+        updateChoiceSelection('f_address');
     }
 
-            function normalize(str) { 
-              return str ? str.replace(/\s+/g, " ").trim().toLowerCase() : ""; 
-              }
-
-            function normalizeAddress(str) { 
-              return str ? str.replace(/\s+/g, " ").trim() : ""; 
-            }
-
-            // 1. Company Listener
-    fCompany.addEventListener('input', function() {
-        const val = this.value.trim();
-        const matchedCompany = appData.companies.find(c => c.company.toLowerCase() === val.toLowerCase());
-
-        if (matchedCompany) {
-            const resolvedId = matchedCompany.companyId;
-            if (resolvedId !== lastResolvedCompanyId) {          // NEW: company actually changed
-                clearDownstream('city');
-                lastResolvedCompanyId = resolvedId;
-            }
-            fCompanyId.value = resolvedId;
-            fIsNewCompany.value = "false";
-
-            fCity.disabled = false; fCity.classList.remove('inp-disabled');
-            fPinCode.disabled = false; fPinCode.classList.remove('inp-disabled');
-            fAddress.disabled = false; fAddress.classList.remove('inp-disabled');
-
-            populateCityDatalist(resolvedId);
-        } else {
-            if (lastResolvedCompanyId !== "") {                   // NEW: switching to "new company" state
-                clearDownstream('city');
-                lastResolvedCompanyId = "";
-            }
-            fCompanyId.value = "";
-            fIsNewCompany.value = "true";
-
-            if (val.length > 0) {
-                fCity.disabled = false; fCity.classList.remove('inp-disabled');
-                fPinCode.disabled = false; fPinCode.classList.remove('inp-disabled');
-                fAddress.disabled = false; fAddress.classList.remove('inp-disabled');
-            } else {
-                fCity.disabled = true; fCity.classList.add('inp-disabled');
-                fPinCode.disabled = true; fPinCode.classList.add('inp-disabled');
-                fAddress.disabled = true; fAddress.classList.add('inp-disabled');
-                // values already cleared by clearDownstream above when val was last non-empty;
-                // this branch just re-locks the disabled UI state
-            }
-        }
+    function refreshDestination() {
+        const company = fCompanyId.value;
+        const city = fCity.value.trim();
+        const pin = fPinCode.value.trim();
+        populateCityDatalist(company);
+        populatePinCodeDatalist(company, city);
+        populateAddressDropdownOrDatalist(company, city, pin);
         checkAddressDeduplication();
-    });
-
-    fCity.addEventListener('input', function() {
-        if (this.value.trim().length > 0 && fCompanyId.value) {
-            populatePinCodeDatalist(fCompanyId.value, this.value.trim());
-        } else if (this.value.trim().length === 0) {
-            clearDownstream('pin');   // NEW: wipe pin+address when city is blanked
+    }
+    function companyChanged() {
+        const key = normalizedChoice(fCompany.value);
+        const match = appData.companies.find(c => normalizedChoice(c.company) === key);
+        if (key !== lastCompany || (match ? match.companyId : '') !== fCompanyId.value) {
+            clearDestination();
         }
-        checkAddressDeduplication();
+        lastCompany = key;
+        fCompanyId.value = match ? match.companyId : '';
+        fIsNewCompany.value = match ? 'false' : 'true';
+        [fCity, fPinCode, fAddress].forEach(el => setEnabled(el, !!key));
+        updateChoiceSelection('f_company');
+        refreshDestination();
+    }
+    function cityChanged() {
+        const key = normalizedChoice(fCity.value);
+        if (key !== lastCity) clearPinAndAddress();
+        lastCity = key;
+        refreshDestination();
+    }
+    function pinChanged() {
+        const key = normalizedChoice(fPinCode.value);
+        if (key !== lastPin) clearAddress();
+        lastPin = key;
+        refreshDestination();
+    }
+    // Native datalist selections can report input, change, or both depending on the browser.
+    [[fCompany, companyChanged], [fCity, cityChanged], [fPinCode, pinChanged], [fAddress, checkAddressDeduplication]].forEach(([el, handler]) => {
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
     });
+    // Reset, edit and page initialization all use the same cascade rules.
+    companyChanged();
+}
 
-            // 3. PIN Listener
-    fPinCode.addEventListener('input', function() {
-        if (this.value.trim().length > 0 && fCompanyId.value && fCity.value.trim().length > 0) {
-            populateAddressDropdownOrDatalist(fCompanyId.value, fCity.value.trim(), this.value.trim());
-        } else if (this.value.trim().length === 0) {
-            fAddress.value = "";                                   // NEW
-            document.getElementById('dl_addresses').innerHTML = ''; // NEW
-            fAddressId.value = ""; fIsNewAddress.value = "true";    // NEW
-        }
-        checkAddressDeduplication();
-    });
-            // 4. Address Override Listener
-            fAddress.addEventListener('input', checkAddressDeduplication);
-
-            function checkAddressDeduplication() {
-                const currentCompanyId = fCompanyId.value;
-                const currentCity = normalize(fCity.value);
-                const currentPin = normalize(fPinCode.value);
-                const currentAddrText = normalizeAddress(fAddress.value);
-
-                if (!currentCompanyId || fIsNewCompany.value === "true") {
-                    fAddressId.value = ""; fIsNewAddress.value = "true";
-                    return;
-                }
-
-                const matchedAddress = appData.addresses.find(addr => 
-                    addr.companyId === currentCompanyId &&
-                    normalize(addr.city) === currentCity &&
-                    normalize(addr.pinCode.toString()) === currentPin &&
-                    normalizeAddress(addr.address) === currentAddrText
-                );
-
-                if (matchedAddress) {
-                    fAddressId.value = matchedAddress.addressId;
-                    fIsNewAddress.value = "false";
-                } else {
-                    fAddressId.value = "";
-                    fIsNewAddress.value = "true";
-                }
-            }
+        function normalizedChoice(value) {
+            return String(value ?? '').replace(/\s+/g,' ').trim().toLowerCase();
         }
 
-        // --- DATALIST POPULATORS ---
-        function populateCompanyDatalist() {
-            const list = document.getElementById('company_list');
-            list.innerHTML = '';
-            appData.companies.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.company; list.appendChild(opt);
+        function updateChoiceSelection(fieldId) {
+            if (!isDemoMode()) return;
+            const panel = document.getElementById('choices-'+fieldId);
+            if (!panel) return;
+            const current = normalizedChoice(document.getElementById(fieldId).value);
+            panel.querySelectorAll('button').forEach(btn => {
+                btn.setAttribute('aria-pressed', String(normalizedChoice(btn.textContent) === current));
             });
+        }
+
+        // Keep the native datalists; the demo also exposes saved choices as visible buttons.
+        // This makes suggestions usable on browsers that don't open their own datalist popup.
+        function setSavedChoices(listId, fieldId, values, label, emptyMessage) {
+            const items = [...new Set(values.filter(v => v !== null && v !== undefined && String(v).trim()).map(String))];
+            const list = document.getElementById(listId);
+            list.replaceChildren();
+            for (const value of items) {
+                const option = document.createElement('option');
+                option.value = value;
+                list.appendChild(option);
+            }
+            if (!isDemoMode()) return;
+            const panel = document.getElementById('choices-'+fieldId);
+            panel.dataset.active = 'true';
+            // Preserve the existing buttons (and keyboard focus) when the list is unchanged.
+            const signature = JSON.stringify([items, emptyMessage]);
+            if (panel.dataset.signature !== signature) {
+                panel.dataset.signature = signature;
+                panel.replaceChildren();
+                const caption = document.createElement('div');
+                caption.textContent = items.length ? label+' — select or type:' : emptyMessage;
+                panel.appendChild(caption);
+                if (items.length) {
+                    const options = document.createElement('div');
+                    options.className = 'saved-choices-options';
+                    for (const value of items) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'saved-choice';
+                        button.textContent = value;
+                        button.addEventListener('click', () => {
+                            const input = document.getElementById(fieldId);
+                            if (input.disabled) return;
+                            input.value = value;
+                            input.dispatchEvent(new Event('input', {bubbles:true}));
+                            input.dispatchEvent(new Event('change', {bubbles:true}));
+                        });
+                        options.appendChild(button);
+                    }
+                    panel.appendChild(options);
+                }
+            }
+            updateChoiceSelection(fieldId);
+        }
+
+        function populateCompanyDatalist() {
+            setSavedChoices('company_list','f_company',appData.companies.map(c => c.company),
+                'Saved companies','Type a company name.');
         }
 
         function populateCityDatalist(companyId) {
-            const cityList = document.getElementById('dl_cities');
-            cityList.innerHTML = '';
-            const uniqueCities = [...new Set(appData.addresses.filter(addr => addr.companyId === companyId).map(addr => addr.city))];
-            uniqueCities.forEach(city => {
-                let opt = document.createElement('option'); opt.value = city; cityList.appendChild(opt);
-            });
+            const cities = appData.addresses.filter(a => companyId && a.companyId === companyId).map(a => a.city);
+            setSavedChoices('dl_cities','f_city',cities,'Saved cities',
+                companyId ? 'No saved cities — type a city.' : 'Choose a saved company to see its cities, or enter a new destination.');
         }
 
         function populatePinCodeDatalist(companyId, city) {
-            const pinList = document.getElementById('dl_pinCodes');
-            pinList.innerHTML = '';
-            const uniquePins = [...new Set(appData.addresses.filter(addr => addr.companyId === companyId && addr.city.toLowerCase().trim() === city.toLowerCase().trim()).map(addr => addr.pinCode))];
-            uniquePins.forEach(pin => {
-                let opt = document.createElement('option'); opt.value = pin; pinList.appendChild(opt);
-            });
+            const pins = appData.addresses.filter(a => companyId && city && a.companyId === companyId &&
+                normalizedChoice(a.city) === normalizedChoice(city)).map(a => a.pinCode);
+            setSavedChoices('dl_pinCodes','f_pinCode',pins,'Saved PIN codes',
+                city ? 'No saved PIN codes for this selection — type a PIN.' : 'Choose a city to see its PIN codes.');
         }
 
         function populateAddressDropdownOrDatalist(companyId, city, pin) {
-            const addrList = document.getElementById('dl_addresses');
-            addrList.innerHTML = '';
-            const exactAddresses = appData.addresses.filter(addr => addr.companyId === companyId && addr.city.toLowerCase() === city.toLowerCase() && addr.pinCode.toString() === pin);
-            exactAddresses.forEach(addr => {
-                let opt = document.createElement('option'); opt.value = addr.address; addrList.appendChild(opt);
-            });
+            const addresses = appData.addresses.filter(a => companyId && city && pin && a.companyId === companyId &&
+                normalizedChoice(a.city) === normalizedChoice(city) && normalizedChoice(a.pinCode) === normalizedChoice(pin)).map(a => a.address);
+            setSavedChoices('dl_addresses','f_address',addresses,'Saved addresses',
+                pin ? 'No saved addresses for this selection — type an address.' : 'Choose a PIN to see its saved addresses.');
         }
 
         // --- SUBMISSION ---
@@ -1548,7 +1558,7 @@ function cancelEditMode() {
         const guideValue = id => (guideEl(id)?.value || '').trim();
         const inView = id => !guideEl(id).classList.contains('hidden');
         const guideCompany = 'Sample Supplier A';
-        const guideDestination = () => guideValue('f_city').toLowerCase()==='mumbai' &&
+        const guideDestination = () => guideValue('f_companyId')==='C1000' && guideValue('f_city').toLowerCase()==='mumbai' &&
             guideValue('f_pinCode')==='400001' && guideValue('f_address')==='Demo Office 1' &&
             guideValue('f_isNewAddress')==='false';
         const guideRecord = () => demoGuide && appData.invoices.find(row => row.invoiceNo === demoGuide.reference && row.docketNo === demoGuide.reference);
@@ -1567,8 +1577,8 @@ function cancelEditMode() {
             const ref = demoGuide.reference;
             return [
                 {title:'Welcome to Document Dispatch Tracker', text:'You are the dispatch clerk for a fictional supplier. Record a courier dispatch, find it later, and confirm its delivery. All changes stay in this browser session. Start when ready.', check:()=>true},
-                {title:'Choose a known supplier', text:'In Data Entry, type or select Sample Supplier A in Company Name. Notice how its existing destination choices become available.', check:()=>inView('view1') && guideValue('f_companyId')==='C1000', target:()=>inView('view1')?'f_company':'tab-view1'},
-                {title:'Reuse an existing destination', text:'Choose Mumbai, then PIN 400001, then Demo Office 1 using the suggestions (or type the values). The app matches a saved address instead of creating a duplicate.', check:()=>inView('view1') && guideDestination(), target:()=>!inView('view1')?'tab-view1':guideValue('f_city').toLowerCase()!=='mumbai'?'f_city':guideValue('f_pinCode')!=='400001'?'f_pinCode':'f_address'},
+                {title:'Choose a known supplier', text:'Select Sample Supplier A from Saved companies beneath Company Name, or type its name. This loads the supplier’s saved destination choices.', check:()=>inView('view1') && guideValue('f_companyId')==='C1000', target:()=>inView('view1')?'f_company':'tab-view1'},
+                {title:'Reuse an existing destination', text:'Select Mumbai from Saved cities, 400001 from Saved PIN codes, then Demo Office 1 from Saved addresses. You can also type these values. The app matches a saved address instead of creating a duplicate.', check:()=>inView('view1') && guideDestination(), target:()=>!inView('view1')?'tab-view1':guideValue('f_city').toLowerCase()!=='mumbai'?'f_city':guideValue('f_pinCode')!=='400001'?'f_pinCode':'f_address'},
                 {title:'Record a courier dispatch', text:'Click Fill sample fields to populate the invoice reference, recipient, date, courier and docket number. Review the values, keep status Sent, then click SAVE RECORD. This adds one pending dispatch.', check:()=>!!row, target:()=>!inView('view1')?'tab-view1':guideValue('f_invoiceNo')===ref?'submitBtn':'demoGuideFill',fill:true},
                 {title:'Find the dispatch in Search', text:'Open the Search tab and type Sample Supplier A into the company search box. The register narrows to that supplier, including both sent and delivered records.', check:()=>guideSearch(), target:()=>inView('view2')?'searchInput':'tab-view2'},
                 {title:'Inspect the dispatch details', text:'Click the row for '+ref+' to expand it. Review the destination, courier, docket reference and record actions. This is your searchable dispatch history.', check:()=>guideSearch() && !!id && expandedRowId===id && !!guideEl('s-detail-'+id) && !guideEl('s-detail-'+id).classList.contains('hidden'), target:()=>!inView('view2')?'tab-view2':!guideSearch()?'searchInput':id?'s-icon-'+id:null},
